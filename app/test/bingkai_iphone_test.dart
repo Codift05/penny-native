@@ -11,21 +11,29 @@ void main() {
     tester.view.physicalSize = const Size(470, 920);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      home: layar,
-      builder: (context, child) => BingkaiIphone(child: child!),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: layar,
+        builder: (context, child) => BingkaiIphone(child: child!),
+      ),
+    );
     await tester.pump(); // frame kedua: gaya dibaca setelah frame pertama
     await tester.pump();
-    final jam = tester.widget<Text>(find.byWidgetPredicate(
-        (w) => w is Text && RegExp(r'^\d\d\.\d\d$').hasMatch(w.data ?? '')));
+    final jam = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'^\d\d\.\d\d$').hasMatch(w.data ?? ''),
+      ),
+    );
     return jam.style?.color;
   }
 
-  testWidgets('layar terang tanpa deklarasi: teks gelap seperti bawaan iOS',
-      (tester) async {
+  testWidgets('layar terang tanpa deklarasi: teks gelap seperti bawaan iOS', (
+    tester,
+  ) async {
     final warna = await warnaJam(
-        tester, const Scaffold(backgroundColor: Colors.white));
+      tester,
+      const Scaffold(backgroundColor: Colors.white),
+    );
     expect(warna, AppColors.ink);
   });
 
@@ -54,21 +62,31 @@ void main() {
     expect(warna, AppColors.ink);
   });
 
-  testWidgets('jam berformat Indonesia dan tanpa garis bawah debug',
-      (tester) async {
+  testWidgets('jam berformat Indonesia dan tanpa garis bawah debug', (
+    tester,
+  ) async {
     await warnaJam(tester, const Scaffold());
-    final jam = tester.widget<Text>(find.byWidgetPredicate(
-        (w) => w is Text && RegExp(r'^\d\d\.\d\d$').hasMatch(w.data ?? '')));
+    final jam = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'^\d\d\.\d\d$').hasMatch(w.data ?? ''),
+      ),
+    );
     expect(jam.style?.decoration, TextDecoration.none);
   });
 
-  testWidgets('layar dikunci 390 x 844 dengan safe area iPhone 13',
-      (tester) async {
+  testWidgets('layar dikunci 390 x 844 dengan safe area iPhone 13', (
+    tester,
+  ) async {
     late MediaQueryData mq;
-    await warnaJam(tester, Builder(builder: (c) {
-      mq = MediaQuery.of(c);
-      return const SizedBox();
-    }));
+    await warnaJam(
+      tester,
+      Builder(
+        builder: (c) {
+          mq = MediaQuery.of(c);
+          return const SizedBox();
+        },
+      ),
+    );
     expect(mq.size, const Size(390, 844));
     expect(mq.padding, const EdgeInsets.only(top: 47, bottom: 34));
   });
