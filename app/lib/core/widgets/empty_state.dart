@@ -26,10 +26,15 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
             Text(title, style: numStyle(size: 17), textAlign: TextAlign.center),
             const SizedBox(height: 6),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppColors.muted, fontSize: 13, height: 1.5)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
           ],
         ),
       ),
