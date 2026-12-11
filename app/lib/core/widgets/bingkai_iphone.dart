@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_plus/iconsax_plus.dart';
 
 import '../theme/app_theme.dart';
 
@@ -38,12 +40,21 @@ import '../theme/app_theme.dart';
 /// - **Sinyal dan Wi-Fi** gambar penuh statis: laptop tidak punya sinyal
 ///   seluler, jadi tidak ada angka sungguhan untuk ditampilkan.
 ///
+/// **Foto layar** (bahan desain), disimpan ke `~/Pictures/Penny/`:
+/// - F12 atau tombol kamera kiri: layar saja, 1170 x 2532 px (resolusi asli
+///   iPhone 13, 3x), tanpa poni, persis seperti screenshot iPhone.
+/// - Shift+F12 atau tombol kanan: HP lengkap dengan bingkai, latar
+///   transparan, siap ditempel ke mockup.
+///
 /// Ukuran diambil dari spesifikasi iPhone 13: sudut layar 47,33 pt, poni
 /// sekitar 162 x 32 pt, garis beranda 134 x 5 pt.
 class BingkaiIphone extends StatefulWidget {
   final Widget child;
 
-  const BingkaiIphone({super.key, required this.child});
+  /// Folder hasil foto. Kosong = `~/Pictures/Penny`. Diisi oleh tes.
+  final Directory? folderFoto;
+
+  const BingkaiIphone({super.key, required this.child, this.folderFoto});
 
   static const Size layar = Size(390, 844);
   static const double _sudutLayar = 47.33;
@@ -65,6 +76,11 @@ class _BingkaiIphoneState extends State<BingkaiIphone> {
   static const EdgeInsets _amanLayar = BingkaiIphone._amanLayar;
 
   final _kunciLayar = GlobalKey();
+  final _kunciFotoLayar = GlobalKey();
+  final _kunciFotoBingkai = GlobalKey();
+  String? _pesanFoto;
+  bool _kilat = false;
+  Timer? _tutupPesan;
   Timer? _detak;
   String _jam = '';
   int? _baterai; // null = tidak ada baterai, ikon disembunyikan
@@ -84,12 +100,86 @@ class _BingkaiIphoneState extends State<BingkaiIphone> {
     // Setelah tiap frame tergambar, baca gaya bilah status dari layar.
     // Callback persisten tidak bisa dicabut, jadi dijaga dengan `mounted`.
     SchedulerBinding.instance.addPersistentFrameCallback((_) => _bacaGaya());
+    HardwareKeyboard.instance.addHandler(_tombolFoto);
   }
 
   @override
   void dispose() {
     _detak?.cancel();
+    _tutupPesan?.cancel();
+    HardwareKeyboard.instance.removeHandler(_tombolFoto);
     super.dispose();
+  }
+
+  /// F12 = foto layar, Shift+F12 = foto dengan bingkai. Tombol lain diteruskan.
+  bool _tombolFoto(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.f12) {
+      return false;
+    }
+    _foto(denganBingkai: HardwareKeyboard.instance.isShiftPressed);
+    return true;
+  }
+
+  /// Folder gambar pengguna: `XDG_PICTURES_DIR` bila ada, kalau tidak
+  /// `~/Pictures`, ditambah subfolder `Penny`.
+  static Directory _folderFoto() {
+    final env = Platform.environment;
+    final rumah = env['HOME'] ?? Directory.systemTemp.path;
+    var dasar = '$rumah/Pictures';
+    try {
+      final cfg = File('$rumah/.config/user-dirs.dirs');
+      if (cfg.existsSync()) {
+        final m = RegExp(
+          r'XDG_PICTURES_DIR="([^"]+)"',
+        ).firstMatch(cfg.readAsStringSync());
+        if (m != null) dasar = m.group(1)!.replaceAll(r'$HOME', rumah);
+      }
+    } catch (_) {}
+    return Directory('$dasar/Penny');
+  }
+
+  Future<void> _foto({required bool denganBingkai}) async {
+    final kunci = denganBingkai ? _kunciFotoBingkai : _kunciFotoLayar;
+    final ro = kunci.currentContext?.findRenderObject();
+    if (ro is! RenderRepaintBoundary) return;
+    // Rasio dihitung dari ukuran logis, bukan skala jendela: hasilnya selalu
+    // 3x ukuran iPhone (layar 1170 x 2532) berapa pun besar jendelanya.
+    const rasio = 3.0;
+    try {
+      final gambar = await ro.toImage(pixelRatio: rasio);
+      final data = await gambar.toByteData(format: ui.ImageByteFormat.png);
+      gambar.dispose();
+      if (data == null) return;
+      final folder = widget.folderFoto ?? _folderFoto();
+      await folder.create(recursive: true);
+      final t = DateTime.now();
+      String d(int v) => v.toString().padLeft(2, '0');
+      final nama =
+          'penny-${denganBingkai ? 'bingkai' : 'layar'}-'
+          '${t.year}${d(t.month)}${d(t.day)}-${d(t.hour)}${d(t.minute)}${d(t.second)}.png';
+      final f = File('${folder.path}/$nama');
+      await f.writeAsBytes(data.buffer.asUint8List());
+      _kabari(
+        'Tersimpan: ${f.path.replaceFirst(Platform.environment['HOME'] ?? '~', '~')}',
+      );
+    } catch (e) {
+      _kabari('Gagal menyimpan foto: $e');
+    }
+  }
+
+  void _kabari(String pesan) {
+    if (!mounted) return;
+    setState(() {
+      _pesanFoto = pesan;
+      _kilat = true;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 140), () {
+      if (mounted) setState(() => _kilat = false);
+    });
+    _tutupPesan?.cancel();
+    _tutupPesan = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _pesanFoto = null);
+    });
   }
 
   void _perbarui() {
@@ -153,109 +243,214 @@ class _BingkaiIphoneState extends State<BingkaiIphone> {
 
     // Transparan: jendela Linux dibuat tembus pandang di my_application.cc,
     // jadi di luar bingkai terlihat wallpaper yang diburamkan compositor.
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: FittedBox(
-        child: SizedBox.fromSize(
-          size: total,
-          child: Stack(
-            children: [
-              // Tombol samping: hening + volume di kiri, daya di kanan.
-              _tonjolan(kiri: true, atas: 168, tinggi: 30),
-              _tonjolan(kiri: true, atas: 226, tinggi: 62),
-              _tonjolan(kiri: true, atas: 300, tinggi: 62),
-              _tonjolan(kiri: false, atas: 250, tinggi: 98),
-              // Pita logam luar.
-              Positioned(
-                left: _tombol,
-                top: 0,
-                width: badan.width,
-                height: badan.height,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.inkSoft,
-                    borderRadius: BorderRadius.circular(_sudutLayar + tebal),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x33000000),
-                        blurRadius: 30,
-                        offset: Offset(0, 14),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Bezel hitam.
-              Positioned(
-                left: _tombol + _logam,
-                top: _logam,
-                width: badan.width - _logam * 2,
-                height: badan.height - _logam * 2,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.inkDeep,
-                    borderRadius: BorderRadius.circular(_sudutLayar + _bezel),
-                  ),
-                ),
-              ),
-              // Layar: aplikasi sungguhan dengan MediaQuery iPhone 13.
-              Positioned(
-                left: _tombol + tebal,
-                top: tebal,
-                width: layar.width,
-                height: layar.height,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(_sudutLayar),
-                  child: MediaQuery(
-                    data: host.copyWith(
-                      size: layar,
-                      padding: _amanLayar,
-                      viewPadding: _amanLayar,
-                      viewInsets: EdgeInsets.zero,
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: _PembacaGaya(
-                            key: _kunciLayar,
-                            child: widget.child,
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: FittedBox(
+            child: RepaintBoundary(
+              key: _kunciFotoBingkai,
+              child: SizedBox.fromSize(
+                size: total,
+                child: Stack(
+                  children: [
+                    // Tombol samping: hening + volume di kiri, daya di kanan.
+                    _tonjolan(kiri: true, atas: 168, tinggi: 30),
+                    _tonjolan(kiri: true, atas: 226, tinggi: 62),
+                    _tonjolan(kiri: true, atas: 300, tinggi: 62),
+                    _tonjolan(kiri: false, atas: 250, tinggi: 98),
+                    // Pita logam luar.
+                    Positioned(
+                      left: _tombol,
+                      top: 0,
+                      width: badan.width,
+                      height: badan.height,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.inkSoft,
+                          borderRadius: BorderRadius.circular(
+                            _sudutLayar + tebal,
                           ),
-                        ),
-                        // Bilah status di atas aplikasi, tidak menangkap
-                        // sentuhan, di luar pembaca gaya supaya tidak
-                        // membaca dirinya sendiri.
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          height: _amanLayar.top,
-                          child: IgnorePointer(
-                            child: _BilahStatus(
-                              jam: _jam,
-                              baterai: _baterai,
-                              mengisi: _mengisi,
-                              warna: _teksTerang ? Colors.white : AppColors.ink,
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33000000),
+                              blurRadius: 30,
+                              offset: Offset(0, 14),
                             ),
-                          ),
+                          ],
                         ),
-                        // Poni dan garis beranda digambar di atas
-                        // aplikasi dan tidak menangkap sentuhan.
-                        const Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(painter: _PoniPainter()),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    // Bezel hitam.
+                    Positioned(
+                      left: _tombol + _logam,
+                      top: _logam,
+                      width: badan.width - _logam * 2,
+                      height: badan.height - _logam * 2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.inkDeep,
+                          borderRadius: BorderRadius.circular(
+                            _sudutLayar + _bezel,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Layar: aplikasi sungguhan dengan MediaQuery iPhone 13.
+                    Positioned(
+                      left: _tombol + tebal,
+                      top: tebal,
+                      width: layar.width,
+                      height: layar.height,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(_sudutLayar),
+                        child: MediaQuery(
+                          data: host.copyWith(
+                            size: layar,
+                            padding: _amanLayar,
+                            viewPadding: _amanLayar,
+                            viewInsets: EdgeInsets.zero,
+                          ),
+                          child: Stack(
+                            children: [
+                              // Yang difoto F12: aplikasi + bilah status, tanpa
+                              // poni (screenshot iPhone asli juga tanpa poni).
+                              Positioned.fill(
+                                child: RepaintBoundary(
+                                  key: _kunciFotoLayar,
+                                  child: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: _PembacaGaya(
+                                          key: _kunciLayar,
+                                          child: widget.child,
+                                        ),
+                                      ),
+                                      // Bilah status di atas aplikasi, tidak menangkap
+                                      // sentuhan, di luar pembaca gaya supaya tidak
+                                      // membaca dirinya sendiri.
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        top: 0,
+                                        height: _amanLayar.top,
+                                        child: IgnorePointer(
+                                          child: _BilahStatus(
+                                            jam: _jam,
+                                            baterai: _baterai,
+                                            mengisi: _mengisi,
+                                            warna: _teksTerang
+                                                ? Colors.white
+                                                : AppColors.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              // Poni dan garis beranda digambar di atas
+                              // aplikasi dan tidak menangkap sentuhan.
+                              const Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(painter: _PoniPainter()),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+            ),
+          ),
+        ),
+        // Kilat putih singkat di atas seluruh jendela saat memotret.
+        IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: _kilat ? 0.35 : 0,
+            duration: const Duration(milliseconds: 120),
+            child: const ColoredBox(
+              color: Colors.white,
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+        // Dua tombol kamera di pojok kanan atas jendela, di luar bingkai,
+        // jadi tidak ikut terfoto.
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Column(
+            children: [
+              _tombolKamera(
+                IconsaxPlusLinear.camera,
+                'Foto layar (F12)',
+                () => _foto(denganBingkai: false),
+              ),
+              const SizedBox(height: 6),
+              _tombolKamera(
+                IconsaxPlusLinear.mobile,
+                'Foto dengan bingkai (Shift+F12)',
+                () => _foto(denganBingkai: true),
               ),
             ],
           ),
         ),
-      ),
+        if (_pesanFoto != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 14,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.inkDeep.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  _pesanFoto!,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
+
+  /// Tanpa Tooltip: bingkai berada di atas Navigator, jadi belum ada
+  /// Overlay untuk tooltip. Labelnya lewat Semantics.
+  Widget _tombolKamera(IconData ikon, String label, VoidCallback onTap) =>
+      Semantics(
+        button: true,
+        label: label,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(ikon, size: 16, color: Colors.white),
+            ),
+          ),
+        ),
+      );
 
   static Widget _tonjolan({
     required bool kiri,

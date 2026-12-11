@@ -3,6 +3,7 @@
 > Baca ini lebih dulu. Berlaku untuk semua agent AI (Claude, GPT, Gemini, dll).
 > Arsitektur data: [`docs/LOCAL_ARCHITECTURE.md`](docs/LOCAL_ARCHITECTURE.md).
 > Keadaan layar: [`docs/FRONTEND.md`](docs/FRONTEND.md).
+> Daftar tes dan hasil terakhir: [`docs/TESTING.md`](docs/TESTING.md).
 
 ## RULE 0 — Dokumentasi wajib
 Setiap perubahan aplikasi HARUS disertai pembaruan dokumen **dalam perubahan
@@ -41,6 +42,9 @@ pada perombakan 10 Des 2026 dari aplikasi freight forwarding sebelumnya.
 - **Font hanya Poppins** (`numStyle`/tema); referensi visual tidak mengubah
   font. Onest khusus wordmark di `logo_mark.dart`. Dijaga `font_layar_test`.
 - **Token desain saja** dari `lib/core/theme/app_theme.dart`; jangan hard-code hex.
+- **Judul layar push dikunci di atas:** `SafeArea > Column[judul,
+  Expanded(daftar gulir)]`, jangan taruh judul dan tombol kembali di dalam
+  ListView/CustomScrollView.
 - **`Pressable`** untuk semua elemen interaktif (scale + haptic).
 - **Setiap penulisan SQLite wajib `PennyDatabase.instance.notifyChanged()`**,
   kalau tidak layar tidak menyegarkan angkanya.
@@ -93,13 +97,40 @@ ini; jalankan sebelum dan sesudah menyentuhnya.
 - Tanpa emulator: `flutter run -d linux`, tampil dalam bingkai iPhone 13
   (`BingkaiIphone`, hanya di Linux). Jendelanya sengaja tembus pandang
   (visual RGBA + CSS di `my_application.cc`) supaya blur Hyprland terlihat;
-  jangan kembalikan latar solid di `BingkaiIphone`. Ubah ukuran jendela di
+  jangan kembalikan latar solid di `BingkaiIphone`. F12 / tombol kamera di
+  pojok jendela memotret layar (1170 x 2532), Shift+F12 dengan bingkai, ke
+  `~/Pictures/Penny/`. Bingkai ada di atas Navigator: jangan pakai Tooltip
+  (tidak ada Overlay). Ubah ukuran jendela di
   `linux/runner/my_application.cc` butuh build ulang penuh.
 - Aset baru / perubahan `pubspec.yaml` butuh **build ulang penuh**.
 - Uji: `cd app && XDG_CONFIG_HOME=/tmp flutter test --no-pub`.
   Hook `sqlite3` di `pubspec.yaml` memakai `libsqlite3.so.0` sistem supaya
   test jalan tanpa jaringan.
 - **Web tidak didukung** — `PennyDatabase.init()` menolaknya dengan pesan jelas.
+
+## Performa (jangan dirusak)
+- **Jangan `future: _muat()` di dalam `build`.** Simpan Future di state
+  (`late Future<X> _data = _muat();`) dan ganti hanya saat `changeTick`.
+  Pakai `setState(() { _data = _muat(); })` dengan kurung kurawal: versi
+  panah mengembalikan Future dan Flutter melempar assertion.
+- **Daftar panjang wajib per halaman** lewat `TransaksiRepository.halaman`
+  (keyset) dan `SliverList.builder`; jangan `query(...)` seluruh tabel lalu
+  menyaring di Dart.
+- `test/performa_test.dart` mengisi 20.000 transaksi dan memberi batas waktu;
+  kalau gagal, ada query tanpa indeks atau memuat seluruh tabel.
+- Istilah dan angka: lihat "Laju respon: latency dan frame time" di
+  `docs/FRONTEND.md`. Latency query sudah diukur; **frame time (jank) belum**,
+  rencananya tertulis di sana.
+
+## Tes
+- Daftar lengkap per berkas, hasil terakhir, dan yang belum diuji ada di
+  `docs/TESTING.md`. **Tambah tes = perbarui tabel dan baris "Hasil
+  terakhir" di sana** (bagian dari RULE 0).
+- Pembantu bersama `test/_bantu.dart`: `siapkanDb`, `pasang` (membuka widget
+  sebagai halaman di atas halaman dasar, supaya `Navigator.pop` aman),
+  `segarkan`, `saldo`.
+- Query SQLite di widget test butuh `t.runAsync`; spinner yang berputar
+  membuat `pumpAndSettle` tidak pernah selesai, pakai `pump` berdurasi.
 
 ## Jebakan yang sudah memakan waktu
 - **`pkill -f "flutter run ..."` membunuh shell-nya sendiri** karena polanya
@@ -124,6 +155,6 @@ mesin Linux ini.** URL scheme `penny://` sudah terdaftar di `Info.plist`.
 
 ## Sebelum selesai
 1. `flutter analyze lib test` bersih.
-2. `flutter test` lulus.
+2. `flutter test` lulus, dan `docs/TESTING.md` diperbarui bila jumlah tes berubah.
 3. Aplikasi dijalankan dan alur yang diubah benar-benar diklik.
 4. Dokumen diperbarui sesuai RULE 0.

@@ -33,6 +33,31 @@ berjalan 25 Nov–25 Des. Ini yang membuat fitur ini berguna bagi orang gajian.
 `merchant` · `lampiran` (path struk) · `sumber` (manual/notifikasi/ocr) ·
 `created_at`
 
+Indeks (skema v4): `idx_tx_waktu`, `idx_tx_tipe`, `idx_tx_waktu_id`
+(created_at, id), `idx_tx_kategori` (kategori, created_at), `idx_tx_metode`
+(metode, created_at). Migrasi v3 -> v4 hanya menambah indeks
+(`CREATE INDEX IF NOT EXISTS`), diuji `test/migrasi_v3_test.dart`.
+
+**Daftar per halaman** (`core/storage/transaksi_repository.dart`):
+`TransaksiRepository.halaman({cari, kategori, hanyaQris, setelah, batas})`.
+Keyset, bukan OFFSET: halaman berikutnya `WHERE created_at < ? OR
+(created_at = ? AND id < ?)` dari baris terakhir, urut `created_at DESC, id
+DESC`, memakai `idx_tx_waktu_id` tanpa pengurutan sementara. Cari (LIKE
+dengan ESCAPE, tak peka huruf, di merchant/kategori/catatan) dan saring di
+SQL. Ambil `batas + 1` baris untuk tahu `masihAda` tanpa COUNT. Ukuran
+halaman 40. Diuji `transaksi_repository_test` dan `performa_test` (20.000
+transaksi: halaman < 2 ms, Beranda ~5 ms, Analitik ~11 ms di mesin uji).
+
+**Pemasukan** dari lembar Catat: `tipe = income`, `kategori =
+kKategoriPemasukan` ('Pemasukan', bukan kategori belanja), `metode =
+transfer` (dompet bank). Engine hanya membaca `expense`, jadi jatah dan
+Analitik tidak terpengaruh.
+
+**Dompet inti** `PennyDatabase.dompetInti` (acc-bank, acc-qris, acc-ewallet,
+acc-tunai) adalah tujuan `akunUntuk(metode)`; `hapusDompet` menolaknya, juga
+dompet yang masih punya transaksi. Dompet tambahan (dari lembar Dompet)
+hanya bisa dikoreksi saldonya, belum bisa dipilih saat mencatat.
+
 Kolom `sumber` sengaja ada sejak awal supaya penangkapan notifikasi dan OCR
 struk nanti tinggal mengisi, tanpa migrasi skema.
 

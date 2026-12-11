@@ -13,7 +13,7 @@ class PennyDatabase {
   PennyDatabase._();
   static final instance = PennyDatabase._();
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
   static const String dbFileName = 'penny_local.db';
   static const String backupSchemaId = 'penny-local-v3';
 
@@ -122,6 +122,7 @@ class PennyDatabase {
     );
     await db.execute('CREATE INDEX idx_tx_waktu ON transactions(created_at)');
     await db.execute('CREATE INDEX idx_tx_tipe ON transactions(tipe)');
+    await _buatIndeksV4(db);
   }
 
   /// Kategori kini data master di basis data, bukan daftar tetap di kode,
@@ -162,6 +163,21 @@ class PennyDatabase {
     }
   }
 
+  /// Indeks v4 untuk daftar Transaksi per halaman: urutan (created_at, id)
+  /// cocok persis dengan kursor keyset, jadi tidak ada pengurutan sementara;
+  /// kategori dan metode untuk saringan.
+  static Future<void> _buatIndeksV4(DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_tx_waktu_id ON transactions(created_at, id)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_tx_kategori ON transactions(kategori, created_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_tx_metode ON transactions(metode, created_at)',
+    );
+  }
+
   /// v1 -> v2: kategori dipindahkan dari kode ke basis data.
   static Future<void> _migrasi(Database db, int dari, int ke) async {
     if (dari < 2) {
@@ -193,12 +209,22 @@ class PennyDatabase {
         "ALTER TABLE presets ADD COLUMN merchant TEXT NOT NULL DEFAULT ''",
       );
     }
+    if (dari < 4) await _buatIndeksV4(db);
   }
 
   // --------------------------------------------------------- transaksi ---
 
   /// Dompet bawaan untuk tiap metode bayar. Dipakai bila UI tidak menentukan
   /// akun secara eksplisit.
+  /// Dompet yang dituju [akunUntuk]. Tidak boleh dihapus: setiap transaksi
+  /// baru menggeser saldonya, jadi kalau hilang saldonya ikut hilang diam-diam.
+  static const dompetInti = {
+    'acc-bank',
+    'acc-qris',
+    'acc-ewallet',
+    'acc-tunai',
+  };
+
   static String akunUntuk(String metode) => switch (metode) {
     'transfer' => 'acc-bank',
     'ewallet' => 'acc-ewallet',

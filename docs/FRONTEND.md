@@ -60,6 +60,11 @@ features/
 
 ## Layar
 
+**Judul dikunci di atas** di Transaksi, Analitik, dan Dompet & atur: judul +
+tombol kembali (Transaksi: juga kolom cari, tombol saring, chip saringan;
+Analitik: juga baris ringkasan siklus) berada di luar area gulir, hanya isi
+di bawahnya yang menggulir. Dijaga tes "judul tetap di atas saat digulir".
+
 Tanpa navbar. `BerandaScreen` adalah `home`; tombol lime **Catat** di samping
 angka jatah dan tiga ubin pintasan (Transaksi, Analitik, Dompet) membuka sheet
 atau layar penuh.
@@ -67,13 +72,16 @@ atau layar penuh.
 | Layar | Isi |
 |---|---|
 | **Beranda** | Komposisi sengaja **berbeda** dari `docs/Referensi/Refrensi 1.png` (permintaan user, takut plagiasi). Zona forest: salam kecil + tanggal di kiri, avatar di kanan; angka **Sisa jatah hari ini** rata kiri dengan baris "dari {jatah harian} · N hari lagi" (dari mesin) dan pil lime **Catat** di kanan bawahnya; tumpukan kartu dompet (lihat bawah). Lembar abu bersudut bulat: tiga ubin putih persegi terpisah (ikon kiri atas, label kiri bawah), Transaksi hari ini, Pengeluaran rutin sebagai pil satu baris (logo, nama, nominal). Jangan kembalikan angka di tengah, avatar di kiri, atau empat tombol bundar dalam satu kartu |
-| **Transaksi** | Judul saja, tanpa baris ringkasan abu (dipindah ke Analitik atas permintaan user). Kolom cari + tombol saring bundar (ink bila ada saringan aktif) yang membuka lembar bawah: chip kategori berikon + sakelar "Hanya QRIS". Saringan aktif tampil sebagai chip ink dengan ikon silang untuk melepas. Daftar: satu kartu per tanggal, total hari hanya bila transaksinya lebih dari satu. Baris: logo/ikon, merchant, "metode · jam", nominal tanpa tanda minus (pemasukan "+" hijau); label "keinginan" hanya di detail dan Analitik |
+| **Transaksi** | Dimuat **per halaman** (40 baris, keyset) dan dibangun malas (`SliverList.builder`): halaman berikut dimuat 800 px sebelum ujung, cari dengan jeda ketik 250 ms dan dikerjakan di SQL. Saat saringan berubah, hasil lama tetap tampil sampai hasil baru siap (tanpa kedipan); spinner hanya di pemuatan pertama dan saat menambah halaman. Total hari = pengeluaran saja. Judul saja, tanpa baris ringkasan abu (dipindah ke Analitik atas permintaan user). Kolom cari + tombol saring bundar (ink bila ada saringan aktif) yang membuka lembar bawah: judul + "Atur ulang" (bila ada saringan), bagian Kategori (6 chip berikon dalam kisi 3 x 2 berlebar sama, tanpa chip Semua; ketuk lagi untuk melepas), bagian Metode (baris "Hanya QRIS" dengan sakelar), tombol lime Selesai. Saringan aktif tampil sebagai chip ink dengan ikon silang untuk melepas. Daftar: satu kartu per tanggal, total hari hanya bila transaksinya lebih dari satu. Baris: logo/ikon, merchant, "metode · jam", nominal tanpa tanda minus (pemasukan "+" hijau); label "keinginan" hanya di detail dan Analitik |
 | **Analitik** | Mengikuti `docs/Referensi/Refrensi Analytic bar.png`. Di bawah judul: baris abu "Siklus ini · Rp X keluar · N transaksi" (total pengeluaran siklus + `jumlahTransaksiSiklus`). Kartu hero gradasi lime (lime pucat ke lime): "Pengeluaran 7 hari", total 30 px, "naik/turun x% dari 7 hari sebelumnya" (disembunyikan bila minggu lalu 0), 7 batang putih transparan per hari (hari ini lebih pekat, label tebal). Dua kotak angka 22 px: % pengeluaran lewat QRIS (+ jumlah transaksi) dan % masuk keinginan (+ nominal). Kartu "Kategori teratas": bar horizontal `forestCard` di atas `surfaceAlt`, persen + nominal. Donut, kartu hitam QRIS, dan catatan kaki dibuang |
-| **Dompet & atur** | Kebalikan Beranda (permintaan user, supaya tidak monoton): latar terang `bg` di seluruh layar, judul ink, lalu `TumpukanDompet` hijau yang sama (strip lime memuat total semua dompet, jadi tidak ada angka total terpisah; kartu ini satu-satunya elemen gelap), lalu daftar dompet (satu kartu bergaris pemisah, sama dengan preset), target anggaran (bisa diubah: nominal + tanggal mulai siklus), preset, Export PDF/CSV, Cadangkan, Pulihkan |
+| **Dompet & atur** | Kebalikan Beranda (permintaan user, supaya tidak monoton): latar terang `bg` di seluruh layar, judul ink, lalu `TumpukanDompet` hijau yang sama (strip lime memuat total semua dompet, jadi tidak ada angka total terpisah; kartu ini satu-satunya elemen gelap), lalu daftar dompet (satu kartu bergaris pemisah; ketuk = `DompetSheet` ubah nama/jenis/koreksi saldo/hapus, baris "Tambah dompet"), target anggaran (bisa diubah: nominal + tanggal mulai siklus), preset, **Kategori** (ketuk = `KategoriSheet` ganti nama/hapus, "Tambah kategori"; nama ganda dan "Pemasukan" ditolak), Export PDF/CSV, Cadangkan, Pulihkan. Hapus selalu dua ketukan |
 
 ## Input kilat (< 5 detik)
 
-`QuickAddSheet` dibuka dari pintasan **Catat** di Beranda.
+`QuickAddSheet` dibuka dari pintasan **Catat** di Beranda. Kapsul
+**Keluar / Masuk** di atas nominal: Masuk mencatat pemasukan (nominal hijau
+bertanda +, baris kategori disembunyikan tapi tingginya dijaga supaya numpad
+tidak melompat).
 Numpad sendiri (tanpa papan ketik sistem), preset satu ketuk, kategori satu
 ketuk, metode **default QRIS**, dan toggle Kebutuhan/Keinginan. Menerima
 `nominalAwal`/`merchantAwal`/`sumber` supaya OCR struk dan penangkapan
@@ -103,6 +111,9 @@ Perilaku:
   pindah satu kartu; lemparan sekeras apa pun tetap satu kartu.
 - Getar `selectionClick` sekali saat kartu benar-benar berganti.
 - Ketuk = buka Dompet & Atur.
+- Performa animasi: posisi geser memakai `ValueNotifier` + `ValueListenableBuilder`
+  (hanya `Stack` kartu yang diperbarui per frame, bukan `Semantics`/`LayoutBuilder`),
+  dan tiap `KartuDompet` dibungkus `RepaintBoundary` agar lapis kartu ter-cache di GPU.
 - Aksesibilitas: aksi semantik naik/turun dengan nama + saldo kartu tetangga,
   isi kartu tersembunyi dikecualikan dari pembaca layar, panah kiri/kanan dan
   Enter di papan ketik dengan cincin fokus lime, "kurangi gerak" = tanpa animasi.
@@ -163,25 +174,118 @@ lingkaran 34-36 pt; itu bentuk logonya, bukan bug.
 
 | Fitur | Status |
 |---|---|
-| Jatah Aman Hari Ini + mood | **Selesai**, diuji 10/10 |
-| Beranda + 4 pintasan + input kilat | **Selesai**, analyze bersih |
+| Jatah Aman Hari Ini + mood | **Selesai**, diuji |
+| Beranda (Catat + 3 pintasan) + input kilat keluar/masuk | **Selesai**, diuji `layar_test`, `quick_add_test` |
+| Transaksi: per halaman, cari, saring, ubah, hapus | **Selesai**, diuji `transaksi_repository_test`, `transaksi_gulir_test`, `detail_transaksi_test` |
 | Tumpukan kartu dompet (geser) | **Selesai**, 16 widget test |
-| Logo merchant + ikon kategori di preset, edit preset di Dompet | **Selesai**, 15 tes |
-| Export PDF/CSV, cadangan & pulihkan | **Selesai**, belum diuji di perangkat |
-| Maskot 4 ekspresi | **Selesai** (CustomPainter) |
+| Dompet & kategori: tambah, ubah, hapus | **Selesai**, diuji `atur_sheet_test` |
+| Preset dengan logo merchant | **Selesai**, diuji `preset_sheet_test` |
+| Analitik | **Selesai**, diuji `layar_test` |
+| Export PDF/CSV, cadangan & pulihkan | **Selesai**, diuji `exporter_test`; belum dicoba di HP |
+| Foto layar di bingkai Linux (F12 / Shift+F12) | **Selesai**, diuji; belum dicoba manual |
+| Ikon aplikasi Panda (Android legacy + adaptive, iOS) | **Selesai** (`assets/icon/penny_icon.png`) |
+| Transfer antar dompet | **Belum** (tipe `transfer` ada di skema, belum ada UI) |
+| Memilih dompet tambahan saat mencatat | **Belum** (dompet tambahan hanya bisa dikoreksi saldonya) |
+| Ukur frame time / jank (lihat bawah) | **Belum** |
 | URL scheme `penny://` | Terdaftar di `Info.plist`; penanganannya di aplikasi belum ada |
 | Notification Listener Android | **Belum** |
 | Share-to-Record OCR | **Belum** |
 | Widget iOS WidgetKit | **Belum** |
 
+## Laju respon: latency dan frame time
+
+Rasa "ngelag" terdiri dari dua hal yang diukur terpisah:
+
+| Istilah | Arti | Gejala bila buruk |
+|---|---|---|
+| **Latency** (waktu respons) | Jeda dari aksi sampai hasil tampil (ketuk, data muncul) | Terasa lambat |
+| **Frame time / FPS** | Waktu menggambar satu frame. Jatah 16,7 ms di 60 Hz, 8,3 ms di 120 Hz | Animasi/guliran tersendat |
+| **Jank** | Frame yang melewati jatah itu | Patah-patah |
+
+**Sudah diukur (latency query, `test/performa_test.dart`, 20.000
+transaksi):** halaman pertama 0,8 ms, halaman ke-475 1,7 ms, cari 1 ms,
+angka Beranda 5 ms, semua angka Analitik 11 ms. Query berjalan di isolate
+sqflite, jadi tidak memakan jatah frame.
+
+**Belum diukur: frame time.** Rencana: jalankan `flutter run --profile`,
+lalu tes integrasi (`integration_test` + `traceAction`) yang menggulir daftar
+Transaksi dan menggeser kartu dompet, dan gagal bila ada frame build/raster
+di atas 16,7 ms. Target: setara aplikasi bank seperti wondr, tanpa jank yang
+terasa.
+
 ## Utang yang diketahui
 
-- Tab Dompet belum bisa menambah/mengubah dompet & preset (baru menampilkan).
-- Saldo akun belum berkurang otomatis saat transaksi dicatat.
-- Transaksi belum bisa diubah atau dihapus setelah tersimpan.
-- Tipe `income` dan `transfer` sudah ada di skema tetapi belum punya UI.
+- Transfer antar dompet belum punya UI.
+- Dompet tambahan belum bisa dipilih saat mencatat; transaksi selalu ke
+  dompet inti sesuai metode (`akunUntuk`).
+- Total harian di Transaksi dihitung dari baris yang sudah dimuat; hari yang
+  terbelah di batas halaman baru lengkap setelah halaman berikutnya dimuat.
+- Tujuh widget lama tidak dipakai di mana pun (`illustrations`, `empty_state`,
+  `jatah_hero`, `logo_mark`, `mode_icon`, `screen_header`, `sparkline`);
+  belum dihapus, menunggu keputusan user.
+- Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-11 — **Optimasi FPS (TumpukanDompet, cache logo, append halaman Transaksi).**
+  - `TumpukanDompet`: posisi geser dipindah ke `ValueNotifier` +
+    `ValueListenableBuilder` (hanya membangun ulang lapis `Stack`, bukan
+    `Semantics`/`LayoutBuilder` tiap frame) dan tiap `KartuDompet` dibungkus
+    `RepaintBoundary` agar kartu yang digeser tidak di-repaint tiap frame.
+  - `cariLogoMerchant` (`core/util/merchant_logo.dart`): RegExp diangkat ke
+    level modul + cache memoize (batas 512 entri) sehingga lookup berulang saat
+    gulir daftar Transaksi jadi O(1).
+  - `TransaksiScreen`: `_muatLagi()` menyambung halaman baru secara inkremental
+    lewat `_sambungButir` (O(40) per halaman, bukan menyusun ulang seluruh baris
+    dari awal) sambil tetap menggabungkan hari yang terbelah di batas halaman.
+  - Tes 155 -> 158 (`performa_test`, `tumpukan_dompet_test`, `transaksi_gulir_test`).
+
+- 2026-12-11 — **Ikon aplikasi Panda Penny (Android & iOS).** Mengganti ikon
+  bawaan Flutter dengan ikon panda bergaya `docs/Referensi/Logo Refrensi.png`
+  memakai palet Penny (`forest` `#243731`/`#27594E` + pendar `lime`
+  `#D3F85A`). Sumber utama 1024x1024 disimpan di `app/assets/icon/penny_icon.png`
+  dan versi rounded squircle (transparan) di `app/assets/icon/penny_icon_rounded.png`.
+  Dipasang ke seluruh 15 berkas `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
+  (kotak penuh RGB tanpa alpha, karena iOS memotong squircle otomatis), 5
+  ukuran legacy `android/app/src/main/res/mipmap-*/ic_launcher.png` (rounded
+  squircle), serta Android Adaptive Icon (`mipmap-anydpi-v26/ic_launcher.xml`,
+  `values/ic_launcher_background.xml`, dan `mipmap-*/ic_launcher_foreground.png`).
+
+- 2026-12-11 — **`docs/TESTING.md` baru.** Daftar 20 berkas tes (155 tes)
+  dengan isi masing-masing, cara menjalankan, hasil terakhir (155/155
+  lulus), angka laju respon, dan yang belum diuji. Ditautkan dari AGENTS.md.
+
+- 2026-12-11 — **Judul tidak ikut tergulir.** Transaksi, Analitik, dan
+  Dompet & atur: judul + tombol kembali (dan kolom cari/saring di Transaksi)
+  dikunci di atas; dulu ikut tergulir hilang. Tes baru di
+  `transaksi_gulir_test` dan `layar_test` (155 tes).
+
+- 2026-12-11 — **Dokumen status disegarkan.** Tabel Status fitur dan Utang
+  yang diketahui sudah usang (masih menyebut dompet tak bisa diubah,
+  transaksi tak bisa diedit); kini sesuai keadaan. Ditambah bagian "Laju
+  respon: latency dan frame time" beserta rencana mengukur jank.
+
+- 2026-12-11 — **Pagination, performa, CRUD lengkap, foto layar.**
+  - Transaksi per halaman (keyset) + daftar malas + cari di SQL; dulu dibatasi
+    400 baris sehingga transaksi lama tidak pernah tampil.
+  - Semua layar menyimpan Future datanya; dulu `future: _muat()` di build
+    menjalankan ulang semua query di setiap gambar ulang (sumber lag).
+  - Bug ditemukan tes: `setState(() => _data = _muat())` mengembalikan
+    Future dan melempar assertion saat data berubah; diperbaiki.
+  - Catat bisa pemasukan; Dompet & atur bisa tambah/ubah/hapus dompet dan
+    kategori; saringan kategori memakai kategori dari database.
+  - Indeks skema v4. Bingkai Linux: F12 / tombol kamera = foto layar
+    1170 x 2532, Shift+F12 = dengan bingkai (PNG transparan), ke
+    `~/Pictures/Penny/`.
+  - Tes 90 -> 152: pagination, performa 20.000 transaksi, guliran,
+    pemasukan, atur dompet/kategori, semua layar dan tombolnya, foto layar.
+
+- 2026-12-11 — **Lembar Saring dirapikan + tes CRUD.** Judul dengan "Atur
+  ulang", kisi kategori 3 x 2, baris QRIS berlatar, tombol Selesai. Tes baru:
+  `quick_add_test` (numpad, simpan, saldo), `detail_transaksi_test` (ubah,
+  hapus, batal), `preset_sheet_test` (buat, ubah, hapus dua ketukan),
+  `exporter_test` (CSV, PDF, cadangkan, pulihkan, tolak berkas asing), dengan
+  pembantu bersama `test/_bantu.dart`. Total 90 tes.
 
 - 2026-12-11 — **Jendela Linux tembus pandang.** Latar abu di luar bingkai
   iPhone dibuang (`BingkaiIphone` tanpa `ColoredBox`); `my_application.cc`

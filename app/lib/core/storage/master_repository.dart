@@ -167,8 +167,10 @@ class MasterRepository {
   }
 
   /// Dompet yang masih dipakai transaksi tidak boleh dihapus: saldo dan
-  /// riwayatnya akan jadi tidak konsisten.
+  /// riwayatnya akan jadi tidak konsisten. Dompet inti (tujuan metode bayar)
+  /// juga tidak, lihat [PennyDatabase.dompetInti].
   Future<bool> hapusDompet(String id) async {
+    if (PennyDatabase.dompetInti.contains(id)) return false;
     final dipakai = await _db.rawQuery(
       'SELECT COUNT(*) AS n FROM transactions '
       'WHERE account_id = ? OR account_tujuan_id = ?',

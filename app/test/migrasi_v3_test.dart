@@ -24,6 +24,13 @@ void main() {
                 nominal INTEGER NOT NULL, kategori TEXT NOT NULL,
                 metode TEXT NOT NULL, is_want INTEGER NOT NULL DEFAULT 0,
                 urutan INTEGER NOT NULL DEFAULT 0)''');
+          // Tabel transaksi versi v2 (tanpa indeks v4), wajib ada di DB
+          // sungguhan; migrasi v4 menambah indeks ke tabel ini.
+          await db.execute('''
+              CREATE TABLE transactions (
+                id TEXT PRIMARY KEY, nominal INTEGER NOT NULL,
+                tipe TEXT NOT NULL, kategori TEXT NOT NULL,
+                metode TEXT NOT NULL, created_at TEXT NOT NULL)''');
           await db.execute(
             'CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
           );
@@ -44,6 +51,15 @@ void main() {
     await p.init(pathOverride: path, factoryOverride: databaseFactoryFfi);
 
     expect(await p.db.getVersion(), PennyDatabase.schemaVersion);
+    final indeks = await p.db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'index' "
+      "AND tbl_name = 'transactions'",
+    );
+    expect(
+      indeks.map((r) => r['name']),
+      containsAll(['idx_tx_waktu_id', 'idx_tx_kategori', 'idx_tx_metode']),
+      reason: 'migrasi v4 menambah indeks daftar Transaksi',
+    );
     final baris = await p.db.query('presets');
     expect(baris, hasLength(1));
     expect(baris.first['label'], 'Kopi');

@@ -16,6 +16,9 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/tumpukan_dompet.dart';
+import '../../core/storage/master_repository.dart';
+import '../../core/util/kategori.dart';
+import 'atur_sheet.dart';
 import 'preset_sheet.dart';
 
 /// Tab 4: saldo dompet, target anggaran, preset, export, dan cadangan.
@@ -41,7 +44,15 @@ class _DompetScreenState extends State<DompetScreen> {
     super.dispose();
   }
 
-  void _segarkan() => setState(() {});
+  /// Data disimpan, bukan dibuat di `build`. Dulu `future: _muat()` ada di
+  /// dalam build sehingga setiap gambar ulang (animasi tekan, ketikan)
+  /// menjalankan semua query lagi. Sekarang query hanya jalan saat data
+  /// berubah (`changeTick`) dan data lama tetap tampil selama memuat.
+  late Future<_DataDompet> _data = _muat();
+
+  void _segarkan() => setState(() {
+    _data = _muat();
+  });
 
   Future<_DataDompet> _muat() async => _DataDompet(
     akun: await _db.db.query('accounts', orderBy: 'urutan'),
@@ -52,6 +63,7 @@ class _DompetScreenState extends State<DompetScreen> {
       limit: 1,
     )).firstOrNull,
     ringkasan: await PennyEngine.instance.ringkasanHariIni(),
+    kategori: await MasterRepository.instance.kategori(),
   );
 
   Future<void> _aturAnggaran(Map<String, Object?>? siklus) async {
@@ -156,44 +168,125 @@ class _DompetScreenState extends State<DompetScreen> {
     ],
   );
 
-  Widget _barisAkun(Map<String, Object?> a) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceAlt,
-            shape: BoxShape.circle,
+  Widget _barisAkun(Map<String, Object?> a) => Pressable(
+    semanticLabel: 'Ubah dompet ${a['nama']}',
+    onTap: () => DompetSheet.buka(context, dompet: a),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              switch (a['jenis']) {
+                'bank' => IconsaxPlusLinear.bank,
+                'ewallet' => IconsaxPlusLinear.wallet_3,
+                _ => IconsaxPlusLinear.money_3,
+              },
+              size: 16,
+              color: AppColors.ink,
+            ),
           ),
-          child: Icon(
-            switch (a['jenis']) {
-              'bank' => IconsaxPlusLinear.bank,
-              'ewallet' => IconsaxPlusLinear.wallet_3,
-              _ => IconsaxPlusLinear.money_3,
-            },
-            size: 16,
-            color: AppColors.ink,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              a['nama'] as String? ?? '-',
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            a['nama'] as String? ?? '-',
+          Text(
+            rupiah((a['saldo'] as num?)?.toInt() ?? 0, ringkas: true),
+            style: numStyle(size: 14),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Baris terakhir daftar: lingkaran lime + label, untuk menambah item.
+  Widget _barisTambah(String label, VoidCallback onTap) => Pressable(
+    semanticLabel: label,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: AppColors.lime,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              IconsaxPlusLinear.add,
+              size: 18,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            label,
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-        Text(
-          rupiah((a['saldo'] as num?)?.toInt() ?? 0, ringkas: true),
-          style: numStyle(size: 14),
-        ),
-      ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _barisKategori(Kategori k, List<Kategori> semua) => Pressable(
+    semanticLabel: 'Ubah kategori ${k.nama}',
+    onTap: () => KategoriSheet.buka(context, kategori: k, semua: semua),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              ikonKategori(k.nama, kunci: k.ikon),
+              size: 16,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              k.nama,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const Icon(
+            IconsaxPlusLinear.arrow_right_3,
+            size: 16,
+            color: AppColors.muted,
+          ),
+        ],
+      ),
     ),
   );
 
@@ -254,7 +347,7 @@ class _DompetScreenState extends State<DompetScreen> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<_DataDompet>(
-      future: _muat(),
+      future: _data,
       builder: (context, snap) {
         final d = snap.data;
         if (d == null) {
@@ -281,203 +374,241 @@ class _DompetScreenState extends State<DompetScreen> {
           value: SystemUiOverlayStyle.dark,
           child: ColoredBox(
             color: AppColors.bg,
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Pressable(
-                                semanticLabel: 'Kembali',
-                                onTap: () => Navigator.of(context).maybePop(),
-                                child: const Padding(
-                                  padding: EdgeInsets.only(right: 10, top: 2),
-                                  child: Icon(
-                                    IconsaxPlusLinear.arrow_left,
-                                    size: 20,
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  'Dompet & atur',
-                                  style: numStyle(size: 20),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          TumpukanDompet(
-                            dompet: d.akun,
-                            totalSemua: totalSaldo,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Judul dan tombol kembali dikunci di atas; kartu dompet dan
+            // bagian lain menggulir di bawahnya.
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                    child: Row(
                       children: [
-                        const SizedBox(height: 20),
-                        Text('Dompet', style: numStyle(size: 15)),
-                        const SizedBox(height: 10),
-                        // Satu kartu bergaris pemisah, sama dengan daftar preset di
-                        // bawahnya dan daftar transaksi di Beranda.
-                        AppCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < d.akun.length; i++) ...[
-                                if (i > 0)
-                                  const Divider(
-                                    height: 1,
-                                    color: AppColors.line,
-                                  ),
-                                _barisAkun(d.akun[i]),
-                              ],
-                            ],
+                        Pressable(
+                          semanticLabel: 'Kembali',
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: const Padding(
+                            padding: EdgeInsets.only(right: 10, top: 2),
+                            child: Icon(
+                              IconsaxPlusLinear.arrow_left,
+                              size: 20,
+                              color: AppColors.ink,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        Text('Anggaran', style: numStyle(size: 15)),
-                        const SizedBox(height: 10),
-                        AppCard(
-                          onTap: () => _aturAnggaran(d.siklus),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                IconsaxPlusLinear.wallet_check,
-                                size: 20,
-                                color: AppColors.ink,
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      rupiah(
-                                        (d.siklus?['target'] as num?)
-                                                ?.toInt() ??
-                                            0,
-                                      ),
-                                      style: numStyle(size: 15),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Mulai tanggal ${(d.siklus?['tanggal_mulai'] as num?)?.toInt() ?? 1} · sisa ${d.ringkasan.sisaHariSiklus} hari',
-                                      style: const TextStyle(
-                                        color: AppColors.muted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                IconsaxPlusLinear.arrow_right_3,
-                                size: 16,
-                                color: AppColors.muted,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Preset pengeluaran rutin',
-                          style: numStyle(size: 15),
-                        ),
-                        const SizedBox(height: 10),
-                        AppCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < d.preset.length; i++) ...[
-                                if (i > 0)
-                                  const Divider(
-                                    height: 1,
-                                    color: AppColors.line,
-                                  ),
-                                _barisPreset(d.preset[i]),
-                              ],
-                              if (d.preset.isNotEmpty)
-                                const Divider(height: 1, color: AppColors.line),
-                              Pressable(
-                                semanticLabel: 'Tambah preset',
-                                onTap: () => PresetSheet.buka(context),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 34,
-                                        height: 34,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.lime,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          IconsaxPlusLinear.add,
-                                          size: 18,
-                                          color: AppColors.ink,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      const Text(
-                                        'Tambah preset',
-                                        style: TextStyle(
-                                          color: AppColors.ink,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text('Data', style: numStyle(size: 15)),
-                        const SizedBox(height: 10),
-                        _aksiData(),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Seluruh data tersimpan di perangkat ini saja. Tidak ada server, tidak ada akun.',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                            height: 1.4,
+                        Expanded(
+                          child: Text(
+                            'Dompet & atur',
+                            style: numStyle(size: 20),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+                            child: TumpukanDompet(
+                              dompet: d.akun,
+                              totalSemua: totalSaldo,
+                            ),
+                          ),
+                        ),
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 20),
+                                Text('Dompet', style: numStyle(size: 15)),
+                                const SizedBox(height: 10),
+                                // Satu kartu bergaris pemisah, sama dengan daftar preset di
+                                // bawahnya dan daftar transaksi di Beranda.
+                                AppCard(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 4,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = 0;
+                                        i < d.akun.length;
+                                        i++
+                                      ) ...[
+                                        if (i > 0)
+                                          const Divider(
+                                            height: 1,
+                                            color: AppColors.line,
+                                          ),
+                                        _barisAkun(d.akun[i]),
+                                      ],
+                                      const Divider(
+                                        height: 1,
+                                        color: AppColors.line,
+                                      ),
+                                      _barisTambah(
+                                        'Tambah dompet',
+                                        () => DompetSheet.buka(context),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text('Anggaran', style: numStyle(size: 15)),
+                                const SizedBox(height: 10),
+                                AppCard(
+                                  onTap: () => _aturAnggaran(d.siklus),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        IconsaxPlusLinear.wallet_check,
+                                        size: 20,
+                                        color: AppColors.ink,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              rupiah(
+                                                (d.siklus?['target'] as num?)
+                                                        ?.toInt() ??
+                                                    0,
+                                              ),
+                                              style: numStyle(size: 15),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Mulai tanggal ${(d.siklus?['tanggal_mulai'] as num?)?.toInt() ?? 1} · sisa ${d.ringkasan.sisaHariSiklus} hari',
+                                              style: const TextStyle(
+                                                color: AppColors.muted,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(
+                                        IconsaxPlusLinear.arrow_right_3,
+                                        size: 16,
+                                        color: AppColors.muted,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Preset pengeluaran rutin',
+                                  style: numStyle(size: 15),
+                                ),
+                                const SizedBox(height: 10),
+                                AppCard(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 4,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = 0;
+                                        i < d.preset.length;
+                                        i++
+                                      ) ...[
+                                        if (i > 0)
+                                          const Divider(
+                                            height: 1,
+                                            color: AppColors.line,
+                                          ),
+                                        _barisPreset(d.preset[i]),
+                                      ],
+                                      if (d.preset.isNotEmpty)
+                                        const Divider(
+                                          height: 1,
+                                          color: AppColors.line,
+                                        ),
+                                      _barisTambah(
+                                        'Tambah preset',
+                                        () => PresetSheet.buka(context),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text('Kategori', style: numStyle(size: 15)),
+                                const SizedBox(height: 10),
+                                AppCard(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 4,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = 0;
+                                        i < d.kategori.length;
+                                        i++
+                                      ) ...[
+                                        if (i > 0)
+                                          const Divider(
+                                            height: 1,
+                                            color: AppColors.line,
+                                          ),
+                                        _barisKategori(
+                                          d.kategori[i],
+                                          d.kategori,
+                                        ),
+                                      ],
+                                      const Divider(
+                                        height: 1,
+                                        color: AppColors.line,
+                                      ),
+                                      _barisTambah(
+                                        'Tambah kategori',
+                                        () => KategoriSheet.buka(
+                                          context,
+                                          semua: d.kategori,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text('Data', style: numStyle(size: 15)),
+                                const SizedBox(height: 10),
+                                _aksiData(),
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'Seluruh data tersimpan di perangkat ini saja. Tidak ada server, tidak ada akun.',
+                                  style: TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 12,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -668,7 +799,9 @@ class _DataDompet {
   final List<Map<String, Object?>> preset;
   final Map<String, Object?>? siklus;
   final RingkasanHarian ringkasan;
+  final List<Kategori> kategori;
   const _DataDompet({
+    required this.kategori,
     required this.akun,
     required this.preset,
     required this.siklus,
