@@ -16,12 +16,12 @@ class Kategori {
   });
 
   static Kategori dari(Map<String, Object?> m) => Kategori(
-        id: m['id'] as String,
-        nama: m['nama'] as String,
-        ikon: m['ikon'] as String? ?? 'lainnya',
-        urutan: (m['urutan'] as num?)?.toInt() ?? 0,
-        bawaan: ((m['bawaan'] as num?)?.toInt() ?? 0) == 1,
-      );
+    id: m['id'] as String,
+    nama: m['nama'] as String,
+    ikon: m['ikon'] as String? ?? 'lainnya',
+    urutan: (m['urutan'] as num?)?.toInt() ?? 0,
+    bawaan: ((m['bawaan'] as num?)?.toInt() ?? 0) == 1,
+  );
 }
 
 /// Data master yang bisa diatur pengguna: kategori, dompet, dan preset.
@@ -60,7 +60,11 @@ class MasterRepository {
   /// Mengganti nama kategori **sekaligus** memindahkan transaksi lama ke nama
   /// baru. Tanpa ini, riwayat akan menunjuk kategori yang sudah tidak ada.
   Future<void> ubahKategori(String id, {String? nama, String? ikon}) async {
-    final lama = await _db.query('categories', where: 'id = ?', whereArgs: [id]);
+    final lama = await _db.query(
+      'categories',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
     if (lama.isEmpty) return;
     final namaLama = lama.first['nama'] as String;
     final namaBaru = (nama ?? namaLama).trim();
@@ -74,10 +78,18 @@ class MasterRepository {
         whereArgs: [id],
       );
       if (namaBaru != namaLama) {
-        await txn.update('transactions', {'kategori': namaBaru},
-            where: 'kategori = ?', whereArgs: [namaLama]);
-        await txn.update('presets', {'kategori': namaBaru},
-            where: 'kategori = ?', whereArgs: [namaLama]);
+        await txn.update(
+          'transactions',
+          {'kategori': namaBaru},
+          where: 'kategori = ?',
+          whereArgs: [namaLama],
+        );
+        await txn.update(
+          'presets',
+          {'kategori': namaBaru},
+          where: 'kategori = ?',
+          whereArgs: [namaLama],
+        );
       }
     });
     _p.notifyChanged();
@@ -88,17 +100,27 @@ class MasterRepository {
   Future<bool> hapusKategori(String id, {String pindahKe = 'Lainnya'}) async {
     final semua = await kategori();
     if (semua.length <= 1) return false;
-    final target = semua.firstWhere((k) => k.id == id,
-        orElse: () => semua.first);
+    final target = semua.firstWhere(
+      (k) => k.id == id,
+      orElse: () => semua.first,
+    );
     final tujuan = semua.firstWhere(
       (k) => k.id != id && k.nama == pindahKe,
       orElse: () => semua.firstWhere((k) => k.id != id),
     );
     await _db.transaction((txn) async {
-      await txn.update('transactions', {'kategori': tujuan.nama},
-          where: 'kategori = ?', whereArgs: [target.nama]);
-      await txn.update('presets', {'kategori': tujuan.nama},
-          where: 'kategori = ?', whereArgs: [target.nama]);
+      await txn.update(
+        'transactions',
+        {'kategori': tujuan.nama},
+        where: 'kategori = ?',
+        whereArgs: [target.nama],
+      );
+      await txn.update(
+        'presets',
+        {'kategori': tujuan.nama},
+        where: 'kategori = ?',
+        whereArgs: [target.nama],
+      );
       await txn.delete('categories', where: 'id = ?', whereArgs: [id]);
     });
     _p.notifyChanged();
@@ -125,8 +147,12 @@ class MasterRepository {
     _p.notifyChanged();
   }
 
-  Future<void> ubahDompet(String id,
-      {String? nama, String? jenis, int? saldo}) async {
+  Future<void> ubahDompet(
+    String id, {
+    String? nama,
+    String? jenis,
+    int? saldo,
+  }) async {
     await _db.update(
       'accounts',
       {
@@ -166,6 +192,7 @@ class MasterRepository {
     required String kategori,
     required String metode,
     required bool want,
+    String merchant = '',
   }) async {
     final bersih = label.trim();
     if (bersih.isEmpty || nominal <= 0) return;
@@ -175,6 +202,7 @@ class MasterRepository {
       'kategori': kategori,
       'metode': metode,
       'is_want': want ? 1 : 0,
+      'merchant': merchant.trim(),
     };
     if (id == null) {
       final maks = await _db.rawQuery('SELECT MAX(urutan) AS m FROM presets');
