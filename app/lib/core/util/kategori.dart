@@ -20,6 +20,10 @@ String labelPendek(String kategori) => switch (kategori) {
   _ => kategori,
 };
 
+/// Kategori untuk pemasukan dari lembar Catat. Tidak masuk daftar kategori
+/// belanja dan tidak dihitung Analitik (yang hanya membaca pengeluaran).
+const kKategoriPemasukan = 'Pemasukan';
+
 /// Metode bayar. QRIS didahulukan karena paling sering dipakai.
 const kMetode = <String>['qris', 'transfer', 'ewallet', 'tunai'];
 
