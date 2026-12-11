@@ -32,9 +32,11 @@ class DetailTransaksiSheet extends StatefulWidget {
 
 class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
   late final _nominal = TextEditingController(
-      text: '${(widget.t['nominal'] as num?)?.toInt() ?? 0}');
-  late final _merchant =
-      TextEditingController(text: widget.t['merchant'] as String? ?? '');
+    text: '${(widget.t['nominal'] as num?)?.toInt() ?? 0}',
+  );
+  late final _merchant = TextEditingController(
+    text: widget.t['merchant'] as String? ?? '',
+  );
   late String _kategori = widget.t['kategori'] as String? ?? kKategori.first;
   late String _metode = widget.t['metode'] as String? ?? 'qris';
   late bool _want = ((widget.t['is_want'] as num?)?.toInt() ?? 0) == 1;
@@ -68,21 +70,34 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.tile)),
+          borderRadius: BorderRadius.circular(AppRadii.tile),
+        ),
         title: Text('Hapus transaksi?', style: numStyle(size: 16)),
         content: const Text(
-            'Catatan ini dihapus dan saldo dompet dikembalikan seperti semula.',
-            style: TextStyle(color: AppColors.inkSoft, fontSize: 13.5, height: 1.45)),
+          'Catatan ini dihapus dan saldo dompet dikembalikan seperti semula.',
+          style: TextStyle(
+            color: AppColors.inkSoft,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal', style: TextStyle(color: AppColors.muted)),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.muted),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Hapus',
-                style: TextStyle(
-                    color: AppColors.loss, fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(
+                color: AppColors.loss,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -108,13 +123,17 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('Ubah transaksi', style: numStyle(size: 16))),
+                  Expanded(
+                    child: Text('Ubah transaksi', style: numStyle(size: 16)),
+                  ),
                   Pressable(
                     semanticLabel: 'Hapus transaksi',
                     onTap: _hapus,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.lossSoft,
                         borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -122,13 +141,20 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(IconsaxPlusLinear.trash, size: 14, color: AppColors.loss),
+                          Icon(
+                            IconsaxPlusLinear.trash,
+                            size: 14,
+                            color: AppColors.loss,
+                          ),
                           SizedBox(width: 6),
-                          Text('Hapus',
-                              style: TextStyle(
-                                  color: AppColors.loss,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700)),
+                          Text(
+                            'Hapus',
+                            style: TextStyle(
+                              color: AppColors.loss,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -148,8 +174,10 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
               const SizedBox(height: 12),
               _isian('Merchant', _merchant),
               const SizedBox(height: 16),
-              const Text('Kategori',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              const Text(
+                'Kategori',
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -160,20 +188,38 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                       onTap: () => setState(() => _kategori = k),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: _kategori == k
                               ? AppColors.ink
                               : AppColors.surfaceAlt,
                           borderRadius: BorderRadius.circular(AppRadii.pill),
                         ),
-                        child: Text(k,
-                            style: TextStyle(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              ikonKategori(k),
+                              size: 14,
+                              color: _kategori == k
+                                  ? Colors.white
+                                  : AppColors.muted,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              k,
+                              style: TextStyle(
                                 color: _kategori == k
                                     ? Colors.white
                                     : AppColors.muted,
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700)),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -194,15 +240,20 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                               color: _metode == m
                                   ? AppColors.greenSoft
                                   : AppColors.surfaceAlt,
-                              borderRadius: BorderRadius.circular(AppRadii.pill),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.pill,
+                              ),
                             ),
-                            child: Text(labelMetode(m),
-                                style: TextStyle(
-                                    color: _metode == m
-                                        ? AppColors.greenInk
-                                        : AppColors.muted,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700)),
+                            child: Text(
+                              labelMetode(m),
+                              style: TextStyle(
+                                color: _metode == m
+                                    ? AppColors.greenInk
+                                    : AppColors.muted,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -210,17 +261,24 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                   Pressable(
                     onTap: () => setState(() => _want = !_want),
                     child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 9,
+                      ),
                       decoration: BoxDecoration(
-                        color: _want ? AppColors.warningSoft : AppColors.surfaceAlt,
+                        color: _want
+                            ? AppColors.warningSoft
+                            : AppColors.surfaceAlt,
                         borderRadius: BorderRadius.circular(AppRadii.pill),
                       ),
-                      child: Text(_want ? 'Keinginan' : 'Kebutuhan',
-                          style: TextStyle(
-                              color: _want ? AppColors.warning : AppColors.muted,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700)),
+                      child: Text(
+                        _want ? 'Keinginan' : 'Kebutuhan',
+                        style: TextStyle(
+                          color: _want ? AppColors.warning : AppColors.muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -232,17 +290,21 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                   foregroundColor: AppColors.ink,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.pill)),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
                 ),
                 onPressed: _simpan,
-                child: const Text('Simpan perubahan',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                child: const Text(
+                  'Simpan perubahan',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                ),
               ),
               const SizedBox(height: 8),
               Text(
-                  'Mengubah nominal ikut mengoreksi saldo ${labelMetode(_metode)} dan jatah harian.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                'Mengubah nominal ikut mengoreksi saldo ${labelMetode(_metode)} dan jatah harian.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+              ),
             ],
           ),
         ),
@@ -250,29 +312,36 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
     );
   }
 
-  static Widget _isian(String label, TextEditingController c,
-          {bool angka = false}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: c,
-            keyboardType: angka ? TextInputType.number : TextInputType.text,
-            style: const TextStyle(color: AppColors.ink, fontSize: 15),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: true,
-              fillColor: AppColors.surfaceAlt,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.input),
-                borderSide: BorderSide.none,
-              ),
-            ),
+  static Widget _isian(
+    String label,
+    TextEditingController c, {
+    bool angka = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+      ),
+      const SizedBox(height: 6),
+      TextField(
+        controller: c,
+        keyboardType: angka ? TextInputType.number : TextInputType.text,
+        style: const TextStyle(color: AppColors.ink, fontSize: 15),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: AppColors.surfaceAlt,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
           ),
-        ],
-      );
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadii.input),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    ],
+  );
 }
