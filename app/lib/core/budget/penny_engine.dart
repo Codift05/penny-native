@@ -17,29 +17,30 @@ extension MoodStateInfo on MoodState {
   String get kode => name;
 
   String get judul => switch (this) {
-        MoodState.chill => 'Masih aman',
-        MoodState.alert => 'Mulai boros',
-        MoodState.panic => 'Hampir habis',
-        MoodState.broken => 'Jatah kelewat',
-      };
+    MoodState.chill => 'Masih aman',
+    MoodState.alert => 'Mulai boros',
+    MoodState.panic => 'Hampir habis',
+    MoodState.broken => 'Jatah kelewat',
+  };
 
   /// Microcopy singkat, tanpa menggurui.
   String get pesan => switch (this) {
-        MoodState.chill => 'Pengeluaran hari ini masih di bawah setengah jatah.',
-        MoodState.alert => 'Separuh jatah hari ini sudah terpakai.',
-        MoodState.panic => 'Sisa jatah tinggal sedikit. Tahan dulu yang bisa ditunda.',
-        MoodState.broken => 'Hari ini lewat jatah. Besok otomatis menyesuaikan.',
-      };
+    MoodState.chill => 'Pengeluaran hari ini masih di bawah setengah jatah.',
+    MoodState.alert => 'Separuh jatah hari ini sudah terpakai.',
+    MoodState.panic =>
+      'Sisa jatah tinggal sedikit. Tahan dulu yang bisa ditunda.',
+    MoodState.broken => 'Hari ini lewat jatah. Besok otomatis menyesuaikan.',
+  };
 }
 
 /// Ringkasan harian yang dipakai Dashboard dan widget iOS.
 class RingkasanHarian {
-  final int jatahHarian;      // rupiah, hasil bagi sisa anggaran / sisa hari
+  final int jatahHarian; // rupiah, hasil bagi sisa anggaran / sisa hari
   final int terpakaiHariIni;
   final int sisaHariIni;
   final int sisaAnggaranBulan;
   final int targetAnggaran;
-  final int sisaHariSiklus;   // termasuk hari ini
+  final int sisaHariSiklus; // termasuk hari ini
   final double persenTerpakai;
   final MoodState mood;
 
@@ -77,8 +78,12 @@ class PennyEngine {
       DateTime(awal.year, awal.month + 1, awal.day);
 
   Future<Map<String, Object?>?> _siklusAktif() async {
-    final r = await _db.query('budget_cycles',
-        where: 'aktif = 1', orderBy: 'mulai_pada DESC', limit: 1);
+    final r = await _db.query(
+      'budget_cycles',
+      where: 'aktif = 1',
+      orderBy: 'mulai_pada DESC',
+      limit: 1,
+    );
     return r.isEmpty ? null : r.first;
   }
 
@@ -116,8 +121,10 @@ class PennyEngine {
 
     final terpakaiSiklus = await _totalPengeluaran(awal, akhir);
     final awalHari = DateTime(kini.year, kini.month, kini.day);
-    final terpakaiHariIni =
-        await _totalPengeluaran(awalHari, awalHari.add(const Duration(days: 1)));
+    final terpakaiHariIni = await _totalPengeluaran(
+      awalHari,
+      awalHari.add(const Duration(days: 1)),
+    );
 
     final sisaAnggaran = target - terpakaiSiklus;
     // Sisa hari dihitung dari awal hari ini supaya hasilnya bulat & stabil.
@@ -126,8 +133,9 @@ class PennyEngine {
     // Anggaran sisa sudah termasuk pengeluaran hari ini, jadi jatah hari ini
     // dihitung dari sisa sebelum belanja hari ini.
     final sisaSebelumHariIni = sisaAnggaran + terpakaiHariIni;
-    final jatahTepat =
-        sisaSebelumHariIni <= 0 ? 0 : (sisaSebelumHariIni / sisaHari).floor();
+    final jatahTepat = sisaSebelumHariIni <= 0
+        ? 0
+        : (sisaSebelumHariIni / sisaHari).floor();
     final jatah = bulatkanKeBawah(jatahTepat);
 
     final sisaHariIni = jatah - terpakaiHariIni;
@@ -148,11 +156,17 @@ class PennyEngine {
   }
 
   /// Total pengeluaran 7 hari terakhir (indeks 0 = 6 hari lalu, 6 = hari ini).
-  Future<List<({DateTime hari, int total})>> tren7Hari([DateTime? sekarang]) async {
+  Future<List<({DateTime hari, int total})>> tren7Hari([
+    DateTime? sekarang,
+  ]) async {
     final kini = sekarang ?? DateTime.now();
     final hasil = <({DateTime hari, int total})>[];
     for (var i = 6; i >= 0; i--) {
-      final h = DateTime(kini.year, kini.month, kini.day).subtract(Duration(days: i));
+      final h = DateTime(
+        kini.year,
+        kini.month,
+        kini.day,
+      ).subtract(Duration(days: i));
       hasil.add((
         hari: h,
         total: await _totalPengeluaran(h, h.add(const Duration(days: 1))),
@@ -174,6 +188,20 @@ class PennyEngine {
     return (jumlah: _int(r.first['n']), nominal: _int(r.first['t']));
   }
 
+  /// Banyaknya transaksi (pengeluaran dan pemasukan) dalam siklus berjalan.
+  /// Dipakai baris ringkasan di bawah judul Analitik.
+  Future<int> jumlahTransaksiSiklus([DateTime? sekarang]) async {
+    final kini = sekarang ?? DateTime.now();
+    final siklus = await _siklusAktif();
+    final awal = awalSiklus(kini, _int(siklus?['tanggal_mulai']).clamp(1, 28));
+    final r = await _db.rawQuery(
+      'SELECT COUNT(*) AS n FROM transactions '
+      'WHERE created_at >= ? AND created_at < ?',
+      [awal.toIso8601String(), akhirSiklus(awal).toIso8601String()],
+    );
+    return _int(r.first['n']);
+  }
+
   /// Rata-rata pengeluaran harian sejak awal siklus (hari berjalan dihitung).
   Future<int> rataRataHarian([DateTime? sekarang]) async {
     final kini = sekarang ?? DateTime.now();
@@ -185,8 +213,37 @@ class PennyEngine {
     return hariBerjalan <= 0 ? 0 : (total / hariBerjalan).round();
   }
 
+  /// Total pengeluaran per hari untuk [hari] hari terakhir, hari ini paling
+  /// akhir. Hari tanpa transaksi bernilai 0. Dipakai grafik batang Analitik
+  /// (7 hari terakhir dibanding 7 hari sebelumnya).
+  Future<List<int>> pengeluaranHarian({
+    int hari = 14,
+    DateTime? sekarang,
+  }) async {
+    final kini = sekarang ?? DateTime.now();
+    final akhir = DateTime(kini.year, kini.month, kini.day + 1);
+    final awal = DateTime(kini.year, kini.month, kini.day - (hari - 1));
+    final r = await _db.rawQuery(
+      "SELECT substr(created_at, 1, 10) AS h, SUM(nominal) AS t FROM transactions "
+      "WHERE tipe = 'expense' AND created_at >= ? AND created_at < ? GROUP BY h",
+      [awal.toIso8601String(), akhir.toIso8601String()],
+    );
+    final perHari = {for (final b in r) b['h'] as String: _int(b['t'])};
+    return [
+      for (var i = 0; i < hari; i++)
+        perHari[DateTime(
+              awal.year,
+              awal.month,
+              awal.day + i,
+            ).toIso8601String().substring(0, 10)] ??
+            0,
+    ];
+  }
+
   /// Distribusi pengeluaran per kategori dalam siklus berjalan.
-  Future<List<({String kategori, int total})>> perKategori([DateTime? sekarang]) async {
+  Future<List<({String kategori, int total})>> perKategori([
+    DateTime? sekarang,
+  ]) async {
     final kini = sekarang ?? DateTime.now();
     final siklus = await _siklusAktif();
     final awal = awalSiklus(kini, _int(siklus?['tanggal_mulai']).clamp(1, 28));
@@ -197,12 +254,15 @@ class PennyEngine {
       [awal.toIso8601String(), akhirSiklus(awal).toIso8601String()],
     );
     return [
-      for (final b in r) (kategori: b['kategori'] as String, total: _int(b['t']))
+      for (final b in r)
+        (kategori: b['kategori'] as String, total: _int(b['t'])),
     ];
   }
 
   /// Rasio Kebutuhan vs Keinginan dalam siklus berjalan.
-  Future<({int kebutuhan, int keinginan})> needsVsWants([DateTime? sekarang]) async {
+  Future<({int kebutuhan, int keinginan})> needsVsWants([
+    DateTime? sekarang,
+  ]) async {
     final kini = sekarang ?? DateTime.now();
     final siklus = await _siklusAktif();
     final awal = awalSiklus(kini, _int(siklus?['tanggal_mulai']).clamp(1, 28));
