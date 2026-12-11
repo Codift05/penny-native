@@ -68,7 +68,10 @@ class _TumpukanDompetState extends State<TumpukanDompet>
 
   /// Posisi tumpukan dalam satuan kartu: 0 berarti kartu pertama di depan,
   /// 1,5 berarti sedang di tengah jalan antara kartu kedua dan ketiga.
-  double _posisi = 0;
+  /// Disimpan di [ValueNotifier] supaya animasi pegas / geser hanya membangun
+  /// ulang lapis tumpukan, bukan [Semantics], [FocusableActionDetector], atau
+  /// [LayoutBuilder] di setiap frame.
+  final ValueNotifier<double> _posisi = ValueNotifier<double>(0);
 
   /// Kartu yang dianggap sedang dilihat, dipakai label semantik dan getar.
   int _indeks = 0;
@@ -87,37 +90,38 @@ class _TumpukanDompetState extends State<TumpukanDompet>
   void initState() {
     super.initState();
     _anim = AnimationController.unbounded(vsync: this)
-      ..addListener(() => setState(() => _posisi = _anim.value));
+      ..addListener(() => _posisi.value = _anim.value);
   }
 
   @override
   void didUpdateWidget(TumpukanDompet oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Dompet bisa dihapus di layar Dompet & Atur selagi tumpukan ini hidup.
-    if (_jumlah > 0 && _posisi > _jumlah - 1) {
+    if (_jumlah > 0 && _posisi.value > _jumlah - 1) {
       _anim.stop();
       _indeks = _jumlah - 1;
-      _posisi = _indeks.toDouble();
+      _posisi.value = _indeks.toDouble();
     }
   }
 
   @override
   void dispose() {
     _anim.dispose();
+    _posisi.dispose();
     super.dispose();
   }
 
   void _ke(int tujuan, {double kecepatan = 0}) {
     final t = tujuan.clamp(0, _jumlah - 1);
     if (t != _indeks) {
-      _indeks = t;
+      setState(() => _indeks = t);
       HapticFeedback.selectionClick();
     }
     // Setelan aksesibilitas "kurangi gerak" dihormati: kartu berganti tanpa
     // animasi, bukan tetap bergerak lebih lambat.
     if (MediaQuery.of(context).disableAnimations) {
       _anim.stop();
-      setState(() => _posisi = t.toDouble());
+      _posisi.value = t.toDouble();
       return;
     }
     _anim.animateWith(
@@ -125,7 +129,7 @@ class _TumpukanDompetState extends State<TumpukanDompet>
         // Redaman 0,83 dari kritis: kartu mendarat cepat dengan sedikit sekali
         // ayunan balik, seperti kartu yang jatuh ke tumpukannya.
         const SpringDescription(mass: 1, stiffness: 420, damping: 34),
-        _posisi,
+        _posisi.value,
         t.toDouble(),
         kecepatan,
       ),
@@ -137,20 +141,20 @@ class _TumpukanDompetState extends State<TumpukanDompet>
   void _jalan(DragUpdateDetails d, double lebar) {
     final langkah = -(d.primaryDelta ?? 0) / lebar;
     final maks = (_jumlah - 1).toDouble();
-    var p = _posisi + langkah;
+    var p = _posisi.value + langkah;
     if (p < 0 || p > maks) {
       // Tahanan karet: di luar jangkauan, gerakan jari hanya dihitung
       // sepertiga, jadi ujung tumpukan terasa sebagai ujung.
-      p = (_posisi + langkah / 3).clamp(-0.28, maks + 0.28);
+      p = (_posisi.value + langkah / 3).clamp(-0.28, maks + 0.28);
     }
-    setState(() => _posisi = p);
+    _posisi.value = p;
   }
 
   void _selesai(DragEndDetails d, double lebar) {
     final v = -d.velocity.pixelsPerSecond.dx / lebar; // kartu per detik
-    var tujuan = _posisi.round();
+    var tujuan = _posisi.value.round();
     if (v.abs() > 0.6) {
-      tujuan = v > 0 ? _posisi.floor() + 1 : _posisi.ceil() - 1;
+      tujuan = v > 0 ? _posisi.value.floor() + 1 : _posisi.value.ceil() - 1;
     }
     _ke(tujuan, kecepatan: v);
   }
@@ -227,39 +231,43 @@ class _TumpukanDompetState extends State<TumpukanDompet>
               child: ExcludeSemantics(
                 child: SizedBox(
                   height: tinggiKartu + _intip * _lapis,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Tepi tumpukan paling belakang dulu.
-                      for (int k = _lapis; k >= 1; k--) _tepi(k, tinggiKartu),
-                      // Lalu kartu, dari belakang ke depan: indeks besar dulu,
-                      // supaya kartu yang ditarik keluar lewat di atas kartu
-                      // yang menggantikannya.
-                      for (int i = _jumlah - 1; i >= 0; i--)
-                        if (i - _posisi < 1 && i - _posisi > -1.15)
-                          _kartu(i, lebar, tinggiKartu),
-                      // Cincin fokus di luar kartu terdepan. Lime karena lime
-                      // adalah warna aksi interaktif di Penny, dan kontrasnya
-                      // tinggi di atas latar forest.
-                      if (_sorot)
-                        Positioned(
-                          top: _intip * _lapis - 4,
-                          left: -4,
-                          right: -4,
-                          height: tinggiKartu + 8,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: AppColors.lime,
-                                  width: 2.5,
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: _posisi,
+                    builder: (_, posisi, _) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Tepi tumpukan paling belakang dulu.
+                        for (int k = _lapis; k >= 1; k--)
+                          _tepi(k, tinggiKartu, posisi),
+                        // Lalu kartu, dari belakang ke depan: indeks besar dulu,
+                        // supaya kartu yang ditarik keluar lewat di atas kartu
+                        // yang menggantikannya.
+                        for (int i = _jumlah - 1; i >= 0; i--)
+                          if (i - posisi < 1 && i - posisi > -1.15)
+                            _kartu(i, lebar, tinggiKartu, posisi),
+                        // Cincin fokus di luar kartu terdepan. Lime karena lime
+                        // adalah warna aksi interaktif di Penny, dan kontrasnya
+                        // tinggi di atas latar forest.
+                        if (_sorot)
+                          Positioned(
+                            top: _intip * _lapis - 4,
+                            left: -4,
+                            right: -4,
+                            height: tinggiKartu + 8,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: AppColors.lime,
+                                    width: 2.5,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -277,8 +285,8 @@ class _TumpukanDompetState extends State<TumpukanDompet>
   /// atau lebih, lalu satu, lalu habis di kartu terakhir. Saat sisa kartunya
   /// berkurang, tepinya turun perlahan ke balik kartu depan. Itulah penanda
   /// posisi, jadi tidak perlu titik titik indikator.
-  Widget _tepi(int k, double tinggiKartu) {
-    final sisa = (_jumlah - 1 - _posisi).clamp(0.0, _lapis.toDouble());
+  Widget _tepi(int k, double tinggiKartu, double posisi) {
+    final sisa = (_jumlah - 1 - posisi).clamp(0.0, _lapis.toDouble());
     final tampak = (sisa - (k - 1)).clamp(0.0, 1.0);
     // Tepi kedua sedikit lebih gelap: kedalaman dari warna, bukan bayangan.
     final warna = k == 1
@@ -302,8 +310,8 @@ class _TumpukanDompetState extends State<TumpukanDompet>
     );
   }
 
-  Widget _kartu(int i, double lebar, double tinggiKartu) {
-    final jarak = i - _posisi;
+  Widget _kartu(int i, double lebar, double tinggiKartu, double posisi) {
+    final jarak = i - posisi;
     // Kartu berikutnya (0 < jarak < 1) menunggu tepat di bawah kartu depan,
     // sedikit lebih kecil dan gelap, lalu membesar dan terang selagi kartu
     // depan ditarik keluar. Kartu yang keluar (jarak < 0) meluncur ke
@@ -325,11 +333,13 @@ class _TumpukanDompetState extends State<TumpukanDompet>
           child: Transform.scale(
             scale: 1 - _susutAntre * antre,
             alignment: Alignment.topCenter,
-            child: KartuDompet(
-              nama: baris['nama'] as String? ?? '-',
-              saldo: (baris['saldo'] as num?)?.toInt() ?? 0,
-              totalSemua: widget.totalSemua,
-              redup: antre,
+            child: RepaintBoundary(
+              child: KartuDompet(
+                nama: baris['nama'] as String? ?? '-',
+                saldo: (baris['saldo'] as num?)?.toInt() ?? 0,
+                totalSemua: widget.totalSemua,
+                redup: antre,
+              ),
             ),
           ),
         ),
