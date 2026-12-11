@@ -26,6 +26,14 @@ class AppColors {
   static const greenInk = Color(0xFF0E7A42);
   static const greenBright = Color(0xFF3FD98A); // positif di atas kartu gelap
 
+  // Hijau tua (ikut docs/Referensi/Refrensi 1.png) - dipakai sebagai latar
+  // Beranda dan kartu dompet, bukan sebagai arti data.
+  static const forest = Color(0xFF243731);      // latar layar
+  static const forestCard = Color(0xFF27594E);  // kartu dompet
+  static const forestPanel = Color(0xFF1C2B26); // panel lebih gelap
+  static const onForest = Color(0xFF9DB3AC);    // teks sekunder di atas forest
+  static const sand = Color(0xFFDAAC71);        // kartu lapis belakang
+
   // Semantik finansial
   static const loss = Color(0xFFE0523D);
   static const lossSoft = Color(0xFFFCEAE6);
@@ -65,15 +73,23 @@ class AppShadows {
 
 /// Angka tabular (uang/KPI).
 ///
+/// Bobot bawaan **w600**, bukan w700: goresan Poppins lebih berat daripada
+/// Onest pada bobot yang sama, sehingga w700 terbaca setebal w800 dulu.
+///
+/// Keluarga huruf: **Poppins**. Dipilih setelah membandingkan huruf di
+/// `docs/Referensi/Refrensi 1.png`: huruf 'a' di sana satu tingkat dan
+/// bowl-nya lingkaran sempurna (ciri geometris), sedangkan Onest memakai 'a'
+/// dua tingkat sehingga terasa berbeda meski ukurannya sudah sama.
+///
 /// Bobot w700, bukan w800: di Onest w800 terbaca terlalu padat untuk nominal
 /// besar. Tracking dirapatkan seiring ukuran naik — angka besar dengan jarak
 /// huruf normal terlihat renggang dan kurang rapi.
 TextStyle numStyle({
   double size = 20,
-  FontWeight weight = FontWeight.w700,
+  FontWeight weight = FontWeight.w600,
   Color? color,
 }) =>
-    GoogleFonts.onest(
+    GoogleFonts.poppins(
       fontSize: size,
       fontWeight: weight,
       color: color ?? AppColors.ink,
@@ -87,9 +103,9 @@ TextStyle numStyle({
     );
 
 /// Caption/label (sentence case, bukan eyebrow all-caps). Tenang, mudah dibaca.
-TextStyle labelStyle({Color? color}) => GoogleFonts.onest(
+TextStyle labelStyle({Color? color}) => GoogleFonts.poppins(
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       letterSpacing: -0.1,
       color: color ?? AppColors.muted,
     );
@@ -106,7 +122,7 @@ ThemeData buildAppTheme() {
     error: AppColors.loss,
   );
 
-  final text = GoogleFonts.onestTextTheme().apply(
+  final text = GoogleFonts.poppinsTextTheme().apply(
     bodyColor: AppColors.inkSoft,
     displayColor: AppColors.ink,
   );
