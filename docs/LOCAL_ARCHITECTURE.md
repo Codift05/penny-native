@@ -37,7 +37,26 @@ Kolom `sumber` sengaja ada sejak awal supaya penangkapan notifikasi dan OCR
 struk nanti tinggal mengisi, tanpa migrasi skema.
 
 ### `presets` — pengeluaran rutin
-`id` · `label` · `nominal` · `kategori` · `metode` · `is_want` · `urutan`
+`id` · `label` · `nominal` · `kategori` · `metode` · `is_want` · `urutan` ·
+`merchant` (skema v3, `TEXT NOT NULL DEFAULT ''`)
+
+`merchant` diisi user lewat `PresetSheet`. Kosong = belum dipilih. Saat preset
+diketuk di Beranda, merchant ini (atau nama preset bila kosong) terbawa ke
+transaksi. Migrasi v2 -> v3 hanya `ALTER TABLE presets ADD COLUMN merchant`,
+diuji `test/migrasi_v3_test.dart`.
+
+**Logo merchant** (`core/util/merchant_logo.dart`): `cariLogoMerchant(teks)`
+mencocokkan teks bebas ke 88 logo di `assets/merchant/` lewat alias
+ternormalisasi: cocok bila satu kata atau rangkaian kata utuh (digabung tanpa
+spasi) sama dengan alias ("Listrik PLN", "Kopi Kenangan Sudirman"). Sengaja
+tanpa "diawali"/"mengandung": "Shella Bakery" bukan Shell, "Niken Salon"
+bukan Nike, "before" bukan Fore. Merek yang juga kata sehari-hari memakai
+`persis` (seluruh teks harus sama): Mandiri, Jago, Matahari, ACE, AXIS,
+Steam, Claude, Zara, H&M, Simpati. `cari` hanya kata bantu untuk menyaring
+pemilih logo (`saringLogoMerchant`, misal "bank"), tidak pernah mencocokkan. **Logo hanya untuk
+merchant yang dipilih user**; nama preset tidak pernah ditebak jadi merek.
+Tanpa logo dipakai ikon Iconsax kategori (`ikonKategori` di `kategori.dart`), dengan pengecualian kata
+"bensin"/"parkir" di nama. Sumber dan lisensi aset: `assets/*/SUMBER.md`.
 
 ### `app_meta`
 Penanda internal, mis. `seeded`.
@@ -75,7 +94,11 @@ Tiga keputusan yang penting dipahami sebelum mengubahnya:
 | > 100% | `broken` | mata silang, cemberut |
 
 Fungsi lain di engine: `tren7Hari`, `qrisSiklus`, `rataRataHarian`,
-`perKategori`, `needsVsWants`.
+`perKategori`, `needsVsWants`, `pengeluaranHarian({hari, sekarang})`
+(daftar total pengeluaran per hari, hari ini terakhir, satu query GROUP BY
+tanggal; dipakai grafik Analitik untuk 14 hari = minggu ini + minggu lalu).
+`jumlahTransaksiSiklus()`: banyaknya transaksi (masuk dan keluar) dalam siklus
+berjalan, dipakai baris ringkasan di bawah judul Analitik.
 
 ## 4. Export & cadangan
 
@@ -86,7 +109,9 @@ Berkas: `lib/core/export/penny_exporter.dart`. Semua ditulis ke
   per kategori, dan tabel transaksi.
 - **CSV** — satu baris per transaksi untuk diolah di spreadsheet.
 - **Cadangan JSON** — `PennyDatabase.exportJson()`, bertanda
-  `penny-local-v1`.
+  `penny-local-v3`. `importJson` menerima `backupDiterima` =
+  {`penny-local-v2`, `penny-local-v3`}; preset dari cadangan v2 masuk dengan
+  merchant kosong lewat nilai bawaan kolom.
 - **Pulihkan** — memilih dari daftar berkas cadangan yang ada di perangkat.
   **Mengganti seluruh isi database dan tidak bisa dibatalkan.**
 
