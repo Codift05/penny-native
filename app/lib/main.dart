@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:path/path.dart' as p;
@@ -63,6 +64,20 @@ class PennyApp extends StatelessWidget {
       builder: _diLinux
           ? (context, child) => BingkaiIphone(child: child ?? const SizedBox())
           : null,
+      // Bawaan desktop Flutter: daftar tidak bisa diseret dengan mouse.
+      // Di dalam bingkai iPhone, seret mouse harus terasa seperti jari.
+      scrollBehavior: _diLinux ? const _SeretMouse() : null,
     );
   }
+}
+
+/// Mengizinkan seret mouse menggulir daftar, seperti sentuhan di HP.
+class _SeretMouse extends MaterialScrollBehavior {
+  const _SeretMouse();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
 }
