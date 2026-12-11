@@ -12,11 +12,11 @@ class ModeIcon extends StatelessWidget {
   const ModeIcon(this.type, {super.key, this.size = 46});
 
   static IconData glyph(String type) => switch (type) {
-        'Ocean Freight' => IconsaxPlusBold.ship,
-        'Air Freight' => IconsaxPlusBold.airplane,
-        'Handling' => IconsaxPlusBold.box,
-        _ => IconsaxPlusBold.truck_fast,
-      };
+    'Ocean Freight' => IconsaxPlusBold.ship,
+    'Air Freight' => IconsaxPlusBold.airplane,
+    'Handling' => IconsaxPlusBold.box,
+    _ => IconsaxPlusBold.truck_fast,
+  };
 
   @override
   Widget build(BuildContext context) {
