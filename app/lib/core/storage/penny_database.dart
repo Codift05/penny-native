@@ -13,9 +13,13 @@ class PennyDatabase {
   PennyDatabase._();
   static final instance = PennyDatabase._();
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
   static const String dbFileName = 'penny_local.db';
-  static const String backupSchemaId = 'penny-local-v2';
+  static const String backupSchemaId = 'penny-local-v3';
+
+  /// Cadangan yang masih bisa dipulihkan. v2 belum punya `presets.merchant`;
+  /// barisnya tetap masuk karena kolom itu punya nilai bawaan ''.
+  static const Set<String> backupDiterima = {'penny-local-v2', backupSchemaId};
 
   Database? _db;
 
@@ -27,7 +31,9 @@ class PennyDatabase {
   Database get db {
     final d = _db;
     if (d == null) {
-      throw StateError('PennyDatabase belum diinisialisasi. Panggil init() dulu.');
+      throw StateError(
+        'PennyDatabase belum diinisialisasi. Panggil init() dulu.',
+      );
     }
     return d;
   }
@@ -105,12 +111,15 @@ class PennyDatabase {
         kategori TEXT NOT NULL,
         metode TEXT NOT NULL,
         is_want INTEGER NOT NULL DEFAULT 0,
-        urutan INTEGER NOT NULL DEFAULT 0
+        urutan INTEGER NOT NULL DEFAULT 0,
+        merchant TEXT NOT NULL DEFAULT ''
       )
     ''');
 
     await _buatTabelKategori(db);
-    await db.execute('CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    await db.execute(
+      'CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
     await db.execute('CREATE INDEX idx_tx_waktu ON transactions(created_at)');
     await db.execute('CREATE INDEX idx_tx_tipe ON transactions(tipe)');
   }
@@ -144,7 +153,11 @@ class PennyDatabase {
     for (var i = 0; i < kategoriAwal.length; i++) {
       final k = kategoriAwal[i];
       await db.insert('categories', {
-        'id': k.$1, 'nama': k.$2, 'ikon': k.$3, 'urutan': i, 'bawaan': 1,
+        'id': k.$1,
+        'nama': k.$2,
+        'ikon': k.$3,
+        'urutan': i,
+        'bawaan': 1,
       });
     }
   }
@@ -166,9 +179,19 @@ class PennyDatabase {
         if (nama.isEmpty) continue;
         await db.insert('categories', {
           'id': 'cat-${nama.hashCode.toUnsigned(32)}',
-          'nama': nama, 'ikon': 'lainnya', 'urutan': urut++, 'bawaan': 0,
+          'nama': nama,
+          'ikon': 'lainnya',
+          'urutan': urut++,
+          'bawaan': 0,
         });
       }
+    }
+    if (dari < 3) {
+      // Merchant pilihan user untuk preset, dipakai menampilkan logonya.
+      // Kosong = belum dipilih, tampil ikon kategori.
+      await db.execute(
+        "ALTER TABLE presets ADD COLUMN merchant TEXT NOT NULL DEFAULT ''",
+      );
     }
   }
 
@@ -177,11 +200,11 @@ class PennyDatabase {
   /// Dompet bawaan untuk tiap metode bayar. Dipakai bila UI tidak menentukan
   /// akun secara eksplisit.
   static String akunUntuk(String metode) => switch (metode) {
-        'transfer' => 'acc-bank',
-        'ewallet' => 'acc-ewallet',
-        'tunai' => 'acc-tunai',
-        _ => 'acc-qris',
-      };
+    'transfer' => 'acc-bank',
+    'ewallet' => 'acc-ewallet',
+    'tunai' => 'acc-tunai',
+    _ => 'acc-qris',
+  };
 
   /// Seberapa besar saldo sebuah akun berubah oleh transaksi [t].
   /// Pengeluaran mengurangi, pemasukan menambah, transfer memindahkan.
@@ -200,8 +223,15 @@ class PennyDatabase {
     return tipe == 'income' ? nominal : -nominal;
   }
 
-  Future<void> _geserSaldo(Transaction txn, Map<String, Object?> t, {required bool balik}) async {
-    final akun = <String?>{t['account_id'] as String?, t['account_tujuan_id'] as String?};
+  Future<void> _geserSaldo(
+    Transaction txn,
+    Map<String, Object?> t, {
+    required bool balik,
+  }) async {
+    final akun = <String?>{
+      t['account_id'] as String?,
+      t['account_tujuan_id'] as String?,
+    };
     for (final id in akun) {
       if (id == null || id.isEmpty) continue;
       final delta = _dampak(t, id) * (balik ? -1 : 1);
@@ -226,7 +256,11 @@ class PennyDatabase {
   /// Hapus transaksi dan kembalikan saldo seperti sebelum transaksi itu ada.
   Future<void> hapusTransaksi(String id) async {
     await db.transaction((txn) async {
-      final r = await txn.query('transactions', where: 'id = ?', whereArgs: [id]);
+      final r = await txn.query(
+        'transactions',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       if (r.isEmpty) return;
       await _geserSaldo(txn, r.first, balik: true);
       await txn.delete('transactions', where: 'id = ?', whereArgs: [id]);
@@ -237,7 +271,11 @@ class PennyDatabase {
   /// Ubah transaksi: batalkan dampak lama, lalu terapkan yang baru.
   Future<void> ubahTransaksi(String id, Map<String, Object?> baru) async {
     await db.transaction((txn) async {
-      final r = await txn.query('transactions', where: 'id = ?', whereArgs: [id]);
+      final r = await txn.query(
+        'transactions',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       if (r.isEmpty) return;
       await _geserSaldo(txn, r.first, balik: true);
       await txn.update('transactions', baru, where: 'id = ?', whereArgs: [id]);
@@ -251,7 +289,11 @@ class PennyDatabase {
   /// Isi contoh secukupnya supaya layar tidak kosong saat pertama dibuka.
   /// Ditandai di `app_meta` agar hanya terjadi sekali.
   Future<void> _seedIfEmpty() async {
-    final sudah = await db.query('app_meta', where: 'key = ?', whereArgs: ['seeded']);
+    final sudah = await db.query(
+      'app_meta',
+      where: 'key = ?',
+      whereArgs: ['seeded'],
+    );
     if (sudah.isNotEmpty) return;
 
     final now = DateTime.now();
@@ -264,8 +306,12 @@ class PennyDatabase {
       ('acc-tunai', 'Tunai', 'tunai', 95000, 3, 0),
     ]) {
       batch.insert('accounts', {
-        'id': a.$1, 'nama': a.$2, 'jenis': a.$3,
-        'saldo': a.$4, 'urutan': a.$5, 'utama': a.$6,
+        'id': a.$1,
+        'nama': a.$2,
+        'jenis': a.$3,
+        'saldo': a.$4,
+        'urutan': a.$5,
+        'utama': a.$6,
       });
     }
 
@@ -284,8 +330,13 @@ class PennyDatabase {
       ('pre-parkir', 'Parkir', 3000, 'Transportasi', 'tunai', 0, 3),
     ]) {
       batch.insert('presets', {
-        'id': pr.$1, 'label': pr.$2, 'nominal': pr.$3, 'kategori': pr.$4,
-        'metode': pr.$5, 'is_want': pr.$6, 'urutan': pr.$7,
+        'id': pr.$1,
+        'label': pr.$2,
+        'nominal': pr.$3,
+        'kategori': pr.$4,
+        'metode': pr.$5,
+        'is_want': pr.$6,
+        'urutan': pr.$7,
       });
     }
 
@@ -332,7 +383,13 @@ class PennyDatabase {
     final isi = <String, dynamic>{
       'schema': backupSchemaId,
       'dibuat': DateTime.now().toIso8601String(),
-      for (final t in ['accounts', 'budget_cycles', 'transactions', 'presets', 'categories'])
+      for (final t in [
+        'accounts',
+        'budget_cycles',
+        'transactions',
+        'presets',
+        'categories',
+      ])
         t: await db.query(t),
     };
     return const JsonEncoder.withIndent('  ').convert(isi);
@@ -341,14 +398,26 @@ class PennyDatabase {
   /// Mengganti seluruh isi database dengan [json]. Tidak bisa dibatalkan.
   Future<void> importJson(String json) async {
     final data = jsonDecode(json);
-    if (data is! Map || data['schema'] != backupSchemaId) {
-      throw FormatException('Berkas cadangan bukan milik Penny ($backupSchemaId).');
+    if (data is! Map || !backupDiterima.contains(data['schema'])) {
+      throw const FormatException('Berkas cadangan bukan milik Penny.');
     }
     final batch = db.batch();
-    for (final t in ['transactions', 'presets', 'budget_cycles', 'accounts', 'categories']) {
+    for (final t in [
+      'transactions',
+      'presets',
+      'budget_cycles',
+      'accounts',
+      'categories',
+    ]) {
       batch.delete(t);
     }
-    for (final t in ['accounts', 'budget_cycles', 'transactions', 'presets', 'categories']) {
+    for (final t in [
+      'accounts',
+      'budget_cycles',
+      'transactions',
+      'presets',
+      'categories',
+    ]) {
       for (final baris in (data[t] as List? ?? const [])) {
         batch.insert(t, Map<String, Object?>.from(baris as Map));
       }
