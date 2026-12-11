@@ -6,11 +6,12 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import '../../core/budget/penny_engine.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/pressable.dart';
 import '../../core/util/rupiah.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/pressable.dart';
 
-/// Tab 3: ke mana uangnya pergi.
+/// Ke mana uangnya pergi. Tata letak mengikuti `docs/Referensi/Refrensi
+/// Analytic bar.png`: satu kartu hero terang dengan grafik batang, dua kotak
+/// angka, lalu kategori sebagai bar horizontal. Semua angka dari SQLite.
 class AnalitikScreen extends StatefulWidget {
   const AnalitikScreen({super.key});
 
@@ -41,7 +42,8 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
       kategori: await e.perKategori(),
       nw: await e.needsVsWants(),
       qris: await e.qrisSiklus(),
-      ringkasan: await e.ringkasanHariIni(),
+      harian: await e.pengeluaranHarian(hari: 14),
+      jumlahTransaksi: await e.jumlahTransaksiSiklus(),
     );
   }
 
@@ -54,13 +56,16 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
         if (d == null) {
           return const Center(
             child: SizedBox(
-              width: 24, height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink),
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: AppColors.ink,
+              ),
             ),
           );
         }
-        final totalKategori =
-            d.kategori.fold<int>(0, (s, k) => s + k.total);
+        final totalSiklus = d.kategori.fold<int>(0, (s, k) => s + k.total);
         final totalNw = d.nw.kebutuhan + d.nw.keinginan;
 
         return SafeArea(
@@ -75,63 +80,51 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
                     onTap: () => Navigator.of(context).maybePop(),
                     child: const Padding(
                       padding: EdgeInsets.only(right: 10, top: 2),
-                      child: Icon(IconsaxPlusLinear.arrow_left,
-                          size: 20, color: AppColors.ink),
+                      child: Icon(
+                        IconsaxPlusLinear.arrow_left,
+                        size: 20,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                   Expanded(child: Text('Analitik', style: numStyle(size: 20))),
                 ],
               ),
               const SizedBox(height: 2),
-              const Text('Siklus anggaran berjalan',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+              // Ringkasan siklus berjalan. Dulu ada di bawah judul Transaksi;
+              // dipindah ke sini atas permintaan user supaya layar Transaksi
+              // hanya berisi daftar.
+              Text(
+                d.jumlahTransaksi == 0
+                    ? 'Siklus ini belum ada transaksi'
+                    : 'Siklus ini · ${rupiah(totalSiklus, ringkas: true)} keluar · '
+                          '${d.jumlahTransaksi} transaksi',
+                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+              ),
               const SizedBox(height: 16),
-              _kebocoranQris(d, totalKategori),
-              const SizedBox(height: 24),
-              Text('Distribusi kategori', style: numStyle(size: 15)),
-              const SizedBox(height: 10),
-              if (totalKategori == 0)
-                const AppCard(
-                  child: Text('Belum ada pengeluaran di siklus ini.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 13)),
-                )
-              else
-                AppCard(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: 168,
-                        child: CustomPaint(
-                          painter: _DonutPainter(d.kategori, totalKategori),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(rupiah(totalKategori, ringkas: true),
-                                    style: numStyle(size: 19)),
-                                const Text('total keluar',
-                                    style: TextStyle(
-                                        color: AppColors.muted, fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      for (var i = 0; i < d.kategori.length; i++)
-                        _barisKategori(d.kategori[i], i, totalKategori),
-                    ],
+              _KartuMingguan(harian: d.harian),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _KotakAngka(
+                      persen: _persen(d.qris.nominal, totalSiklus),
+                      label: 'pengeluaran\nlewat QRIS',
+                      catatan: '${d.qris.jumlah} transaksi',
+                    ),
                   ),
-                ),
-              const SizedBox(height: 24),
-              Text('Kebutuhan vs Keinginan', style: numStyle(size: 15)),
-              const SizedBox(height: 10),
-              _needsWants(d.nw, totalNw),
-              const SizedBox(height: 16),
-              const Text(
-                  'Angka dihitung dari transaksi yang tersimpan di perangkat ini.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _KotakAngka(
+                      persen: _persen(d.nw.keinginan, totalNw),
+                      label: 'masuk\nkeinginan',
+                      catatan: rupiah(d.nw.keinginan, ringkas: true),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _KartuKategori(kategori: d.kategori, total: totalSiklus),
             ],
           ),
         );
@@ -139,197 +132,309 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
     );
   }
 
-  /// Evaluasi kebocoran QRIS: porsi QRIS terhadap seluruh pengeluaran siklus.
-  Widget _kebocoranQris(_DataAnalitik d, int total) {
-    final porsi = total == 0 ? 0.0 : d.qris.nominal / total * 100;
-    final rataPerTransaksi =
-        d.qris.jumlah == 0 ? 0 : (d.qris.nominal / d.qris.jumlah).round();
-    final tinggi = porsi >= 60;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.inkDeep,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Kebocoran QRIS',
-              style: TextStyle(color: AppColors.onDark, fontSize: 12.5)),
-          const SizedBox(height: 8),
-          Text('${porsi.toStringAsFixed(0)}% pengeluaranmu lewat QRIS',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  height: 1.35)),
-          const SizedBox(height: 8),
-          Text(
-            d.qris.jumlah == 0
-                ? 'Belum ada transaksi QRIS di siklus ini.'
-                : '${d.qris.jumlah} transaksi, rata-rata ${rupiah(rataPerTransaksi, ringkas: true)} sekali bayar. '
-                    '${tinggi ? 'Nominal kecil yang sering biasanya paling tidak terasa.' : 'Porsinya masih wajar.'}',
-            style: const TextStyle(
-                color: AppColors.onDark, fontSize: 12.5, height: 1.45),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _barisKategori(({String kategori, int total}) k, int i, int total) {
-    final persen = total == 0 ? 0.0 : k.total / total;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 10, height: 10,
-            decoration: BoxDecoration(
-                color: _DonutPainter.warna(i), shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(k.kategori,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600)),
-          ),
-          Text('${(persen * 100).toStringAsFixed(0)}%',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 76,
-            child: Text(rupiah(k.total, ringkas: true),
-                textAlign: TextAlign.end, style: numStyle(size: 13)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _needsWants(({int kebutuhan, int keinginan}) nw, int total) {
-    final pIngin = total == 0 ? 0.0 : nw.keinginan / total;
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Kebutuhan',
-                        style: TextStyle(color: AppColors.muted, fontSize: 12)),
-                    const SizedBox(height: 4),
-                    Text(rupiah(nw.kebutuhan, ringkas: true),
-                        style: numStyle(size: 18, color: AppColors.green)),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text('Keinginan',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12)),
-                  const SizedBox(height: 4),
-                  Text(rupiah(nw.keinginan, ringkas: true),
-                      style: numStyle(size: 18, color: AppColors.warning)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            child: SizedBox(
-              height: 10,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: ((1 - pIngin) * 1000).round().clamp(1, 1000),
-                    child: Container(color: AppColors.green),
-                  ),
-                  Expanded(
-                    flex: (pIngin * 1000).round().clamp(1, 1000),
-                    child: Container(color: AppColors.warning),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            total == 0
-                ? 'Belum ada data di siklus ini.'
-                : '${(pIngin * 100).toStringAsFixed(0)}% pengeluaran masuk kategori keinginan.',
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
+  static int _persen(int bagian, int total) =>
+      total <= 0 ? 0 : (bagian * 100 / total).round();
 }
 
 class _DataAnalitik {
   final List<({String kategori, int total})> kategori;
   final ({int kebutuhan, int keinginan}) nw;
   final ({int jumlah, int nominal}) qris;
-  final RingkasanHarian ringkasan;
+
+  /// 14 hari terakhir, hari ini paling akhir.
+  final List<int> harian;
+
+  /// Banyaknya transaksi dalam siklus berjalan.
+  final int jumlahTransaksi;
+
   const _DataAnalitik({
+    required this.jumlahTransaksi,
     required this.kategori,
     required this.nw,
     required this.qris,
-    required this.ringkasan,
+    required this.harian,
   });
 }
 
-class _DonutPainter extends CustomPainter {
-  final List<({String kategori, int total})> data;
-  final int total;
-  const _DonutPainter(this.data, this.total);
+/// Kartu hero: total 7 hari terakhir, perbandingan dengan 7 hari
+/// sebelumnya, dan batang per hari. Gradasi lime adalah satu-satunya bidang
+/// berwarna di layar (permintaan user mengikuti referensi).
+class _KartuMingguan extends StatelessWidget {
+  final List<int> harian;
+  const _KartuMingguan({required this.harian});
 
-  /// Satu rangkaian warna tetap supaya legenda dan donat selalu cocok.
-  static Color warna(int i) => const [
-        AppColors.green,
-        AppColors.ink,
-        AppColors.warning,
-        AppColors.greenBright,
-        AppColors.loss,
-        AppColors.muted,
-      ][i % 6];
+  static const _hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (total <= 0) return;
-    final r = math.min(size.width, size.height) / 2 - 8;
-    final c = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCircle(center: c, radius: r);
-    var mulai = -math.pi / 2;
-    for (var i = 0; i < data.length; i++) {
-      final sapu = data[i].total / total * math.pi * 2;
-      canvas.drawArc(
-        rect,
-        mulai + 0.015,
-        math.max(sapu - 0.03, 0.01),
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 22
-          ..strokeCap = StrokeCap.butt
-          ..color = warna(i),
-      );
-      mulai += sapu;
+  Widget build(BuildContext context) {
+    final ini = harian.sublist(harian.length - 7);
+    final lalu = harian.sublist(0, harian.length - 7);
+    final total = ini.fold<int>(0, (s, v) => s + v);
+    final totalLalu = lalu.fold<int>(0, (s, v) => s + v);
+    final maks = ini.fold<int>(0, math.max);
+    final kini = DateTime.now();
+
+    String? banding;
+    if (totalLalu > 0) {
+      final p = ((total - totalLalu) * 100 / totalLalu).round();
+      // Di atas 200% persen sulit dibayangkan ("naik 2204%"), jadi pakai
+      // kelipatan: "23x lipat dari 7 hari sebelumnya".
+      banding = p == 0
+          ? 'sama dengan 7 hari sebelumnya'
+          : p >= 200
+          ? '${(total / totalLalu).round()}x lipat dari 7 hari sebelumnya'
+          : '${p > 0 ? 'naik' : 'turun'} ${p.abs()}% dari 7 hari sebelumnya';
     }
+
+    return Semantics(
+      container: true,
+      label:
+          'Pengeluaran 7 hari terakhir ${rupiah(total)}${banding == null ? '' : ', $banding'}',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(AppColors.lime, Colors.white, 0.55)!,
+                AppColors.lime,
+              ],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pengeluaran 7 hari',
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(rupiah(total), style: numStyle(size: 30)),
+              if (banding != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  banding,
+                  style: const TextStyle(
+                    color: AppColors.inkSoft,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 118,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: _batang(
+                          nilai: ini[i],
+                          maks: maks,
+                          hari: DateTime(
+                            kini.year,
+                            kini.month,
+                            kini.day - (6 - i),
+                          ),
+                          hariIni: i == 6,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
+  Widget _batang({
+    required int nilai,
+    required int maks,
+    required DateTime hari,
+    required bool hariIni,
+  }) {
+    const tinggiMaks = 88.0;
+    final tinggi = maks <= 0 ? 8.0 : math.max(8.0, tinggiMaks * nilai / maks);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Container(
+          height: tinggi,
+          margin: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: hariIni ? 0.95 : 0.55),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _hari[hari.weekday - 1],
+          style: TextStyle(
+            color: hariIni ? AppColors.ink : AppColors.inkSoft,
+            fontSize: 11.5,
+            fontWeight: hariIni ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kotak angka kecil: persen besar, label dua baris, catatan redup.
+class _KotakAngka extends StatelessWidget {
+  final int persen;
+  final String label;
+  final String catatan;
+  const _KotakAngka({
+    required this.persen,
+    required this.label,
+    required this.catatan,
+  });
+
   @override
-  bool shouldRepaint(_DonutPainter old) =>
-      old.total != total || old.data.length != data.length;
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$persen% ${label.replaceAll('\n', ' ')}, $catatan',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$persen%', style: numStyle(size: 22)),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 13,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                catatan,
+                style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kategori sebagai bar horizontal, terbesar di atas.
+class _KartuKategori extends StatelessWidget {
+  final List<({String kategori, int total})> kategori;
+  final int total;
+  const _KartuKategori({required this.kategori, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Kategori teratas', style: numStyle(size: 15)),
+          const SizedBox(height: 12),
+          if (kategori.isEmpty || total <= 0)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: Text(
+                'Belum ada pengeluaran di siklus ini.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            )
+          else
+            for (final k in kategori) _baris(k),
+        ],
+      ),
+    );
+  }
+
+  Widget _baris(({String kategori, int total}) k) {
+    final porsi = k.total / total;
+    return Semantics(
+      label:
+          '${k.kategori}, ${rupiah(k.total)}, ${(porsi * 100).round()} persen',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      k.kategori,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${(porsi * 100).round()}%',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    rupiah(k.total, ringkas: true),
+                    style: numStyle(size: 13.5),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, c) => Stack(
+                  children: [
+                    Container(
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceAlt,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                    ),
+                    Container(
+                      height: 10,
+                      width: math.max(10, c.maxWidth * porsi),
+                      decoration: BoxDecoration(
+                        color: AppColors.forestCard,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
