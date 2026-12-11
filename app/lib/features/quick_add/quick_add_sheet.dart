@@ -11,6 +11,9 @@ import '../../core/widgets/pressable.dart';
 
 /// Input kilat: nominal, kategori, simpan. Tiga hal, selesai.
 ///
+/// Sakelar Keluar/Masuk di atas: pemasukan (gaji, transferan) dicatat ke
+/// dompet bank dengan kategori "Pemasukan", tanpa baris kategori.
+///
 /// Metode bayar, kebutuhan/keinginan, dan nama merchant **tidak** ada di sini.
 /// Semuanya punya nilai bawaan yang masuk akal (QRIS, kebutuhan, tanpa nama)
 /// dan bisa diubah lewat sheet detail setelah tersimpan. Menaruhnya di jalur
@@ -57,6 +60,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   List<Kategori> _kategori = const [];
   String? _pilih;
   bool _menyimpan = false;
+  bool _masuk = false;
 
   int get _nominal => int.tryParse(_angka) ?? 0;
 
@@ -86,15 +90,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   }
 
   Future<void> _simpan() async {
-    if (_nominal <= 0 || _menyimpan || _pilih == null) return;
+    if (_nominal <= 0 || _menyimpan || (!_masuk && _pilih == null)) return;
     setState(() => _menyimpan = true);
+    final metode = _masuk ? 'transfer' : 'qris';
     await PennyDatabase.instance.catatTransaksi({
       'id': 'tx-${DateTime.now().microsecondsSinceEpoch}',
       'nominal': _nominal,
-      'tipe': 'expense',
-      'kategori': _pilih,
-      'metode': 'qris',
-      'account_id': PennyDatabase.akunUntuk('qris'),
+      'tipe': _masuk ? 'income' : 'expense',
+      'kategori': _masuk ? kKategoriPemasukan : _pilih,
+      'metode': metode,
+      'account_id': PennyDatabase.akunUntuk(metode),
       'is_want': 0,
       'catatan': '',
       'merchant': widget.merchantAwal?.trim() ?? '',
@@ -119,16 +124,30 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               borderRadius: BorderRadius.circular(999),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
+          _sakelarTipe(),
+          const SizedBox(height: 14),
           Text(
-            rupiah(_nominal),
+            '${_masuk ? '+' : ''}${rupiah(_nominal)}',
             style: numStyle(
               size: 34,
-              color: _nominal > 0 ? AppColors.ink : AppColors.muted,
+              color: _nominal <= 0
+                  ? AppColors.muted
+                  : _masuk
+                  ? AppColors.green
+                  : AppColors.ink,
             ),
           ),
           const SizedBox(height: 18),
-          _barisKategori(),
+          // Pemasukan tidak butuh kategori belanja; tingginya dijaga supaya
+          // numpad tidak melompat saat sakelar diganti.
+          Visibility(
+            visible: !_masuk,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: _barisKategori(),
+          ),
           const SizedBox(height: 10),
           _numpad(),
           Padding(
@@ -254,4 +273,40 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       ),
     );
   }
+
+  /// Dua pilihan, Keluar dan Masuk, dalam satu kapsul.
+  Widget _sakelarTipe() => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceAlt,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final masuk in const [false, true])
+          Pressable(
+            semanticLabel: masuk ? 'Pemasukan' : 'Pengeluaran',
+            onTap: () => setState(() => _masuk = masuk),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: kEaseOut,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              decoration: BoxDecoration(
+                color: _masuk == masuk ? AppColors.ink : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Text(
+                masuk ? 'Masuk' : 'Keluar',
+                style: TextStyle(
+                  color: _masuk == masuk ? Colors.white : AppColors.inkSoft,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
