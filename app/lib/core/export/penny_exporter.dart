@@ -34,8 +34,11 @@ class PennyExporter {
 
   Future<List<Map<String, Object?>>> _transaksiSiklus() async {
     final kini = DateTime.now();
-    final siklus = await _db.db
-        .query('budget_cycles', where: 'aktif = 1', limit: 1);
+    final siklus = await _db.db.query(
+      'budget_cycles',
+      where: 'aktif = 1',
+      limit: 1,
+    );
     final tgl = siklus.isEmpty
         ? 1
         : ((siklus.first['tanggal_mulai'] as num?)?.toInt() ?? 1);
@@ -57,21 +60,29 @@ class PennyExporter {
   Future<File> exportCsv() async {
     final rows = await _transaksiSiklus();
     final b = StringBuffer()
-      ..writeln('tanggal,nominal,tipe,kategori,metode,kebutuhan_keinginan,merchant,catatan');
+      ..writeln(
+        'tanggal,nominal,tipe,kategori,metode,kebutuhan_keinginan,merchant,catatan',
+      );
     for (final t in rows) {
       final waktu = t['created_at'] as String? ?? '';
-      b.writeln([
-        waktu,
-        '${(t['nominal'] as num?)?.toInt() ?? 0}',
-        t['tipe'] ?? '',
-        _csv(t['kategori']),
-        t['metode'] ?? '',
-        ((t['is_want'] as num?)?.toInt() ?? 0) == 1 ? 'keinginan' : 'kebutuhan',
-        _csv(t['merchant']),
-        _csv(t['catatan']),
-      ].join(','));
+      b.writeln(
+        [
+          waktu,
+          '${(t['nominal'] as num?)?.toInt() ?? 0}',
+          t['tipe'] ?? '',
+          _csv(t['kategori']),
+          t['metode'] ?? '',
+          ((t['is_want'] as num?)?.toInt() ?? 0) == 1
+              ? 'keinginan'
+              : 'kebutuhan',
+          _csv(t['merchant']),
+          _csv(t['catatan']),
+        ].join(','),
+      );
     }
-    final f = File(p.join((await _folder()).path, 'penny-transaksi-${_stempel()}.csv'));
+    final f = File(
+      p.join((await _folder()).path, 'penny-transaksi-${_stempel()}.csv'),
+    );
     return f.writeAsString(b.toString());
   }
 
@@ -101,8 +112,10 @@ class PennyExporter {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(36),
         build: (context) => [
-          pw.Text('Laporan Penny',
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            'Laporan Penny',
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 4),
           pw.Text(
             'Siklus berjalan - dibuat ${DateTime.now().toString().substring(0, 16)}',
@@ -125,21 +138,27 @@ class PennyExporter {
               'Porsi QRIS',
               totalKeluar == 0
                   ? '-'
-                  : '${(qris.nominal / totalKeluar * 100).toStringAsFixed(0)}%'
+                  : '${(qris.nominal / totalKeluar * 100).toStringAsFixed(0)}%',
             ],
             ['Kebutuhan', rupiah(nw.kebutuhan)],
             ['Keinginan', rupiah(nw.keinginan)],
           ]),
           pw.SizedBox(height: 14),
-          _blok('Per kategori',
-              [for (final k in kategori) [k.kategori, rupiah(k.total)]]),
+          _blok('Per kategori', [
+            for (final k in kategori) [k.kategori, rupiah(k.total)],
+          ]),
           pw.SizedBox(height: 18),
-          pw.Text('Transaksi (${rows.length})',
-              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            'Transaksi (${rows.length})',
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
             headers: ['Tanggal', 'Merchant', 'Kategori', 'Metode', 'Nominal'],
-            headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+            headerStyle: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+            ),
             cellStyle: const pw.TextStyle(fontSize: 9),
             cellAlignments: {4: pw.Alignment.centerRight},
             headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
@@ -165,36 +184,46 @@ class PennyExporter {
       ),
     );
 
-    final f = File(p.join((await _folder()).path, 'penny-laporan-${_stempel()}.pdf'));
+    final f = File(
+      p.join((await _folder()).path, 'penny-laporan-${_stempel()}.pdf'),
+    );
     return f.writeAsBytes(await doc.save());
   }
 
   static pw.Widget _blok(String judul, List<List<String>> baris) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(judul,
-              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 6),
-          for (final b in baris)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text(b[0], style: const pw.TextStyle(fontSize: 10)),
-                  pw.Text(b[1],
-                      style: pw.TextStyle(
-                          fontSize: 10, fontWeight: pw.FontWeight.bold)),
-                ],
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(
+        judul,
+        style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+      ),
+      pw.SizedBox(height: 6),
+      for (final b in baris)
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(b[0], style: const pw.TextStyle(fontSize: 10)),
+              pw.Text(
+                b[1],
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontWeight: pw.FontWeight.bold,
+                ),
               ),
-            ),
-        ],
-      );
+            ],
+          ),
+        ),
+    ],
+  );
 
   // --------------------------------------------------------------- backup ---
 
   Future<File> cadangkan() async {
-    final f = File(p.join((await _folder()).path, 'penny-backup-${_stempel()}.json'));
+    final f = File(
+      p.join((await _folder()).path, 'penny-backup-${_stempel()}.json'),
+    );
     return f.writeAsString(await _db.exportJson());
   }
 
