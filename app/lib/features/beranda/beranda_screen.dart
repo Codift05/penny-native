@@ -47,7 +47,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
     super.dispose();
   }
 
-  void _segarkan() => setState(() {});
+  /// Data disimpan, bukan dibuat di `build`. Dulu `future: _muat()` ada di
+  /// dalam build sehingga setiap gambar ulang (animasi tekan, ketikan)
+  /// menjalankan semua query lagi. Sekarang query hanya jalan saat data
+  /// berubah (`changeTick`) dan data lama tetap tampil selama memuat.
+  late Future<_Data> _data = _muat();
+
+  void _segarkan() => setState(() {
+    _data = _muat();
+  });
 
   Future<_Data> _muat() async {
     final kini = DateTime.now();
@@ -75,7 +83,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
       child: Scaffold(
         backgroundColor: AppColors.forest,
         body: FutureBuilder<_Data>(
-          future: _muat(),
+          future: _data,
           builder: (context, snap) {
             final d = snap.data;
             if (d == null) {
@@ -175,7 +183,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
           builder: (_) => Scaffold(backgroundColor: AppColors.bg, body: layar),
         ),
       )
-      .then((_) => mounted ? setState(() {}) : null);
+      .then((_) => mounted ? _segarkan() : null);
 
   /// Tiga pintasan ini **adalah** navigasinya, menggantikan navbar. Catat
   /// tidak di sini: ia aksi utama, jadi tinggal di samping angka jatah.
