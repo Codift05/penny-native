@@ -22,22 +22,26 @@ void main() {
   Future<void> setSaldo(String id, int v) =>
       dbx.db.update('accounts', {'saldo': v}, where: 'id = ?', whereArgs: [id]);
 
-  Map<String, Object?> tx(String id, int nominal,
-          {String tipe = 'expense', String metode = 'qris', String? tujuan}) =>
-      {
-        'id': id,
-        'nominal': nominal,
-        'tipe': tipe,
-        'kategori': 'Lainnya',
-        'metode': metode,
-        'account_id': PennyDatabase.akunUntuk(metode),
-        'account_tujuan_id': tujuan,
-        'is_want': 0,
-        'catatan': '',
-        'merchant': 'Uji',
-        'sumber': 'manual',
-        'created_at': DateTime.now().toIso8601String(),
-      };
+  Map<String, Object?> tx(
+    String id,
+    int nominal, {
+    String tipe = 'expense',
+    String metode = 'qris',
+    String? tujuan,
+  }) => {
+    'id': id,
+    'nominal': nominal,
+    'tipe': tipe,
+    'kategori': 'Lainnya',
+    'metode': metode,
+    'account_id': PennyDatabase.akunUntuk(metode),
+    'account_tujuan_id': tujuan,
+    'is_want': 0,
+    'catatan': '',
+    'merchant': 'Uji',
+    'sumber': 'manual',
+    'created_at': DateTime.now().toIso8601String(),
+  };
 
   setUp(() async {
     await dbx.db.delete('transactions');
@@ -52,13 +56,16 @@ void main() {
   });
 
   test('pemasukan menambah saldo', () async {
-    await dbx.catatTransaksi(tx('t2', 250000, tipe: 'income', metode: 'transfer'));
+    await dbx.catatTransaksi(
+      tx('t2', 250000, tipe: 'income', metode: 'transfer'),
+    );
     expect(await saldo('acc-bank'), 750000);
   });
 
   test('transfer memindahkan saldo antar dompet', () async {
     await dbx.catatTransaksi(
-        tx('t3', 50000, tipe: 'transfer', metode: 'transfer', tujuan: 'acc-qris'));
+      tx('t3', 50000, tipe: 'transfer', metode: 'transfer', tujuan: 'acc-qris'),
+    );
     expect(await saldo('acc-bank'), 450000);
     expect(await saldo('acc-qris'), 150000);
   });
