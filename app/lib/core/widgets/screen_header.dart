@@ -23,8 +23,11 @@ class ScreenHeader extends StatelessWidget {
             child: const SizedBox(
               width: 44,
               height: 44,
-              child: Icon(IconsaxPlusLinear.arrow_left,
-                  size: 22, color: AppColors.ink),
+              child: Icon(
+                IconsaxPlusLinear.arrow_left,
+                size: 22,
+                color: AppColors.ink,
+              ),
             ),
           ),
           Expanded(
@@ -34,9 +37,13 @@ class ScreenHeader extends StatelessWidget {
                 Text(title, style: numStyle(size: 18)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!,
-                      style: const TextStyle(
-                          color: AppColors.muted, fontSize: 12)),
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -53,11 +60,12 @@ class HeaderAction extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const HeaderAction(
-      {super.key,
-      required this.icon,
-      required this.label,
-      required this.onTap});
+  const HeaderAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +76,9 @@ class HeaderAction extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: const BoxDecoration(
-            color: AppColors.surface, shape: BoxShape.circle),
+          color: AppColors.surface,
+          shape: BoxShape.circle,
+        ),
         child: Icon(icon, size: 18, color: AppColors.ink),
       ),
     );
@@ -78,10 +88,14 @@ class HeaderAction extends StatelessWidget {
 /// Catatan jujur bahwa angka di layar ini contoh.
 class DemoNote extends StatelessWidget {
   final String text;
-  const DemoNote(
-      {super.key, this.text = 'Angka contoh, belum terhubung data.'});
+  const DemoNote({
+    super.key,
+    this.text = 'Angka contoh, belum terhubung data.',
+  });
 
   @override
-  Widget build(BuildContext context) => Text(text,
-      style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+  );
 }
