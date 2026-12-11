@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
+import '../../core/storage/transaksi_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
 import '../../core/util/rupiah.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/widgets/pressable.dart';
 import 'detail_transaksi_sheet.dart';
 import 'transaksi_tile.dart';
@@ -20,204 +23,432 @@ class TransaksiScreen extends StatefulWidget {
 
 class _TransaksiScreenState extends State<TransaksiScreen> {
   final _db = PennyDatabase.instance;
+  final _repo = TransaksiRepository.instance;
   final _cari = TextEditingController();
+  final _gulir = ScrollController();
+  Timer? _jedaCari;
   String _query = '';
   String? _kategori;
   bool _hanyaQris = false;
+  List<Kategori> _daftarKategori = const [];
+
+  /// Baris yang sudah dimuat, terbaru dulu. Bertambah per halaman saat
+  /// digulir ke bawah.
+  List<Map<String, Object?>> _baris = const [];
+  List<_Butir> _butir = const [];
+  bool _masihAda = true;
+  bool _memuat = false;
+  bool _memuatLagi = false;
+  bool _sudahDimuat = false;
+
+  /// Naik setiap kali saringan berubah. Hasil query yang datang terlambat
+  /// dari saringan lama dibuang, supaya ketikan cepat tidak menampilkan
+  /// hasil yang salah.
+  int _generasi = 0;
 
   @override
   void initState() {
     super.initState();
     _db.changeTick.addListener(_segarkan);
+    _gulir.addListener(_cekUjung);
+    MasterRepository.instance.kategori().then((v) {
+      if (mounted) setState(() => _daftarKategori = v);
+    });
+    _muatUlang();
   }
 
   @override
   void dispose() {
     _db.changeTick.removeListener(_segarkan);
+    _jedaCari?.cancel();
+    _gulir.dispose();
     _cari.dispose();
     super.dispose();
   }
 
-  void _segarkan() => setState(() {});
+  /// Data berubah (catat, ubah, hapus): muat ulang sebanyak yang sudah
+  /// tampil, supaya posisi gulir tidak terlempar ke atas.
+  void _segarkan() {
+    MasterRepository.instance.kategori().then((v) {
+      if (mounted) setState(() => _daftarKategori = v);
+    });
+    _muatUlang(sebanyak: _baris.length);
+  }
 
-  Future<List<Map<String, Object?>>> _muat() =>
-      _db.db.query('transactions', orderBy: 'created_at DESC', limit: 400);
+  void _ketikCari(String v) {
+    // Tunggu jeda ketik 250 ms: satu query per kata, bukan per huruf.
+    _jedaCari?.cancel();
+    _jedaCari = Timer(const Duration(milliseconds: 250), () {
+      _query = v;
+      _muatUlang();
+    });
+  }
 
-  bool _cocok(Map<String, Object?> t) {
-    if (_hanyaQris && t['metode'] != 'qris') return false;
-    if (_kategori != null && t['kategori'] != _kategori) return false;
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    return '${t['merchant']} ${t['kategori']} ${t['catatan']}'
-        .toLowerCase()
-        .contains(q);
+  void _ubahSaringan(VoidCallback f) {
+    setState(f);
+    _muatUlang();
+  }
+
+  void _cekUjung() {
+    final pos = _gulir.position;
+    // Mulai memuat halaman berikutnya 800 px sebelum ujung, jadi pengguna
+    // tidak pernah melihat ujung daftar selagi masih ada data.
+    if (pos.pixels > pos.maxScrollExtent - 800) _muatLagi();
+  }
+
+  Future<void> _muatUlang({int sebanyak = 0}) async {
+    final gen = ++_generasi;
+    setState(() => _memuat = true);
+    final h = await _repo.halaman(
+      cari: _query,
+      kategori: _kategori,
+      hanyaQris: _hanyaQris,
+      batas: sebanyak > TransaksiRepository.ukuranHalaman
+          ? sebanyak
+          : TransaksiRepository.ukuranHalaman,
+    );
+    if (!mounted || gen != _generasi) return;
+    setState(() {
+      _baris = h.baris;
+      _masihAda = h.masihAda;
+      _memuat = false;
+      _sudahDimuat = true;
+      _butir = _susun(_baris);
+    });
+  }
+
+  Future<void> _muatLagi() async {
+    if (_memuat || !_masihAda || _baris.isEmpty) return;
+    final gen = _generasi;
+    setState(() => _memuat = _memuatLagi = true);
+    final h = await _repo.halaman(
+      cari: _query,
+      kategori: _kategori,
+      hanyaQris: _hanyaQris,
+      setelah: _baris.last,
+    );
+    if (!mounted || gen != _generasi) {
+      _memuatLagi = false;
+      return;
+    }
+    setState(() {
+      _baris = [..._baris, ...h.baris];
+      _masihAda = h.masihAda;
+      _memuat = _memuatLagi = false;
+      _butir = _sambungButir(_butir, h.baris);
+    });
+  }
+
+  /// Ratakan baris jadi butir daftar: judul tanggal, lalu baris-barisnya
+  /// dengan penanda awal/akhir kelompok untuk sudut kartu. Dihitung sekali
+  /// per perubahan data, bukan per gambar ulang.
+  static List<_Butir> _susun(List<Map<String, Object?>> baris) {
+    final grup = <String, List<Map<String, Object?>>>{};
+    for (final t in baris) {
+      final d = DateTime.tryParse(t['created_at'] as String? ?? '');
+      if (d == null) continue;
+      grup.putIfAbsent(_tanggal(d), () => []).add(t);
+    }
+    final hasil = <_Butir>[];
+    for (final g in grup.entries) {
+      // Total hari = pengeluaran saja; pemasukan bukan uang yang keluar.
+      final total = g.value
+          .where((t) => t['tipe'] == 'expense')
+          .fold<int>(0, (s, t) => s + ((t['nominal'] as num?)?.toInt() ?? 0));
+      hasil.add(_Butir.judul(g.key, g.value.length > 1 ? total : null));
+      for (var i = 0; i < g.value.length; i++) {
+        hasil.add(
+          _Butir.baris(
+            g.value[i],
+            awal: i == 0,
+            akhir: i == g.value.length - 1,
+          ),
+        );
+      }
+    }
+    return hasil;
+  }
+
+  /// Sambungkan halaman baru ke [_butir] tanpa menyusun ulang seluruh daftar
+  /// dari awal (O(halaman), bukan O(total)). Bila tanggal pertama halaman baru
+  /// sama dengan tanggal terakhir daftar lama, gabungkan ke kelompok itu dan
+  /// perbarui total harinya.
+  static List<_Butir> _sambungButir(
+    List<_Butir> lama,
+    List<Map<String, Object?>> tambahan,
+  ) {
+    if (tambahan.isEmpty) return lama;
+    if (lama.isEmpty) return _susun(tambahan);
+
+    final grup = <String, List<Map<String, Object?>>>{};
+    for (final t in tambahan) {
+      final d = DateTime.tryParse(t['created_at'] as String? ?? '');
+      if (d == null) continue;
+      grup.putIfAbsent(_tanggal(d), () => []).add(t);
+    }
+    if (grup.isEmpty) return lama;
+
+    final hasil = [...lama];
+    var indeksJudulTerakhir = hasil.lastIndexWhere((b) => b.transaksi == null);
+    var pertama = true;
+    for (final g in grup.entries) {
+      if (pertama &&
+          indeksJudulTerakhir >= 0 &&
+          hasil[indeksJudulTerakhir].judul == g.key) {
+        // Gabung ke kelompok tanggal terakhir.
+        final terakhir = hasil.last;
+        hasil[hasil.length - 1] = _Butir.baris(
+          terakhir.transaksi!,
+          awal: terakhir.awal,
+          akhir: false,
+        );
+        for (var i = 0; i < g.value.length; i++) {
+          hasil.add(
+            _Butir.baris(
+              g.value[i],
+              awal: false,
+              akhir: i == g.value.length - 1,
+            ),
+          );
+        }
+        // Hitung ulang total hari yang baru digabung (hanya baris hari ini).
+        var total = 0;
+        var jumlahBaris = 0;
+        for (var i = indeksJudulTerakhir + 1; i < hasil.length; i++) {
+          final tx = hasil[i].transaksi;
+          if (tx == null) break;
+          jumlahBaris++;
+          if (tx['tipe'] == 'expense') {
+            total += (tx['nominal'] as num?)?.toInt() ?? 0;
+          }
+        }
+        hasil[indeksJudulTerakhir] = _Butir.judul(
+          g.key,
+          jumlahBaris > 1 ? total : null,
+        );
+        pertama = false;
+        continue;
+      }
+      pertama = false;
+      final total = g.value
+          .where((t) => t['tipe'] == 'expense')
+          .fold<int>(0, (s, t) => s + ((t['nominal'] as num?)?.toInt() ?? 0));
+      hasil.add(_Butir.judul(g.key, g.value.length > 1 ? total : null));
+      for (var i = 0; i < g.value.length; i++) {
+        hasil.add(
+          _Butir.baris(
+            g.value[i],
+            awal: i == 0,
+            akhir: i == g.value.length - 1,
+          ),
+        );
+      }
+    }
+    return hasil;
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Map<String, Object?>>>(
-      future: _muat(),
-      builder: (context, snap) {
-        final semua = snap.data ?? const [];
-        final rows = semua.where(_cocok).toList();
-        final grup = <String, List<Map<String, Object?>>>{};
-        for (final t in rows) {
-          final d = DateTime.tryParse(t['created_at'] as String? ?? '');
-          if (d == null) continue;
-          grup.putIfAbsent(_tanggal(d), () => []).add(t);
-        }
-
-        return SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-            children: [
-              Row(
-                children: [
-                  Pressable(
-                    semanticLabel: 'Kembali',
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: const Padding(
-                      padding: EdgeInsets.only(right: 10, top: 2),
-                      child: Icon(
-                        IconsaxPlusLinear.arrow_left,
-                        size: 20,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  Expanded(child: Text('Transaksi', style: numStyle(size: 20))),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _cari,
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        hintText: 'Cari merchant atau kategori',
-                        hintStyle: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 13.5,
-                        ),
-                        prefixIcon: const Icon(
-                          IconsaxPlusLinear.search_normal_1,
-                          color: AppColors.ink,
-                          size: 19,
-                        ),
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 16,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _tombolSaring(),
-                ],
-              ),
-              if (_kategori != null || _hanyaQris) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+    final adaSaringan =
+        _query.trim().isNotEmpty || _kategori != null || _hanyaQris;
+    // Judul, tombol kembali, kolom cari, dan saringan dikunci di atas; hanya
+    // daftar di bawahnya yang menggulir.
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    if (_kategori != null)
-                      _chipAktif(
-                        labelPendek(_kategori!),
-                        () => setState(() => _kategori = null),
+                    Pressable(
+                      semanticLabel: 'Kembali',
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const Padding(
+                        padding: EdgeInsets.only(right: 10, top: 2),
+                        child: Icon(
+                          IconsaxPlusLinear.arrow_left,
+                          size: 20,
+                          color: AppColors.ink,
+                        ),
                       ),
-                    if (_hanyaQris)
-                      _chipAktif(
-                        'Hanya QRIS',
-                        () => setState(() => _hanyaQris = false),
-                      ),
+                    ),
+                    Expanded(
+                      child: Text('Transaksi', style: numStyle(size: 20)),
+                    ),
                   ],
                 ),
-              ],
-              const SizedBox(height: 8),
-              if (grup.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: Text(
-                      'Tidak ada transaksi yang cocok.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 13),
-                    ),
-                  ),
-                )
-              else
-                for (final g in grup.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            g.key,
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _cari,
+                        onChanged: _ketikCari,
+                        decoration: InputDecoration(
+                          hintText: 'Cari merchant atau kategori',
+                          hintStyle: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13.5,
+                          ),
+                          prefixIcon: const Icon(
+                            IconsaxPlusLinear.search_normal_1,
+                            color: AppColors.ink,
+                            size: 19,
+                          ),
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.surface,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                            borderSide: BorderSide.none,
                           ),
                         ),
-                        // Satu transaksi: totalnya sama dengan barisnya.
-                        if (g.value.length > 1)
-                          Text(
-                            rupiah(
-                              g.value.fold<int>(
-                                0,
-                                (s, t) =>
-                                    s + ((t['nominal'] as num?)?.toInt() ?? 0),
-                              ),
-                              ringkas: true,
-                            ),
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
+                    const SizedBox(width: 10),
+                    _tombolSaring(),
+                  ],
+                ),
+                if (_kategori != null || _hanyaQris) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (_kategori != null)
+                        _chipAktif(
+                          labelPendek(_kategori!),
+                          () => _ubahSaringan(() => _kategori = null),
+                        ),
+                      if (_hanyaQris)
+                        _chipAktif(
+                          'Hanya QRIS',
+                          () => _ubahSaringan(() => _hanyaQris = false),
+                        ),
+                    ],
                   ),
-                  // Satu kartu per hari, baris dipisah garis tipis (pola
-                  // yang sama dengan daftar di Beranda).
-                  AppCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 2,
-                    ),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < g.value.length; i++) ...[
-                          if (i > 0)
-                            const Divider(height: 1, color: AppColors.line),
-                          TransaksiTile(
-                            g.value[i],
-                            onTap: () =>
-                                DetailTransaksiSheet.buka(context, g.value[i]),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                 ],
-            ],
+                const SizedBox(height: 4),
+              ],
+            ),
           ),
-        );
-      },
+          Expanded(
+            child: CustomScrollView(
+              controller: _gulir,
+              slivers: [
+                // Hanya baris yang terlihat yang dibangun, berapa pun banyaknya
+                // transaksi yang sudah dimuat.
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverList.builder(
+                    itemCount: _butir.length,
+                    itemBuilder: (_, i) => _bangunButir(_butir[i]),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                    child: _kaki(adaSaringan),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kaki(bool adaSaringan) {
+    // Spinner hanya saat pertama kali dan saat menambah halaman. Saat
+    // saringan berubah, hasil lama tetap tampil sampai hasil baru siap:
+    // tidak ada kedipan kosong.
+    if (!_sudahDimuat || _memuatLagi) {
+      return const Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.2,
+            color: AppColors.ink,
+          ),
+        ),
+      );
+    }
+    if (_baris.isEmpty && !_memuat) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: Text(
+            adaSaringan
+                ? 'Tidak ada transaksi yang cocok.'
+                : 'Belum ada transaksi.',
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget _bangunButir(_Butir b) {
+    final t = b.transaksi;
+    if (t == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                b.judul!,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            // Satu transaksi: totalnya sama dengan barisnya.
+            if (b.total != null)
+              Text(
+                rupiah(b.total!, ringkas: true),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    // Satu kartu per hari dirangkai dari potongan: potongan pertama bersudut
+    // atas, terakhir bersudut bawah, di antaranya garis tipis.
+    const r = Radius.circular(AppRadii.card);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(
+          top: b.awal ? r : Radius.zero,
+          bottom: b.akhir ? r : Radius.zero,
+        ),
+      ),
+      child: Column(
+        children: [
+          if (!b.awal) const Divider(height: 1, color: AppColors.line),
+          TransaksiTile(t, onTap: () => DetailTransaksiSheet.buka(context, t)),
+        ],
+      ),
     );
   }
 
@@ -310,7 +541,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLembar) {
           void ubah(VoidCallback f) {
-            setState(f);
+            _ubahSaringan(f);
             setLembar(() {});
           }
 
@@ -332,42 +563,122 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Saring', style: numStyle(size: 17)),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  // Judul + Atur ulang (hanya bila ada saringan aktif).
+                  Row(
                     children: [
-                      _pilihan(
-                        'Semua',
-                        null,
-                        _kategori == null,
-                        () => ubah(() => _kategori = null),
+                      Expanded(
+                        child: Text('Saring', style: numStyle(size: 17)),
                       ),
-                      for (final k in kKategori)
-                        _pilihan(
-                          labelPendek(k),
-                          ikonKategori(k),
-                          _kategori == k,
-                          () =>
-                              ubah(() => _kategori = _kategori == k ? null : k),
+                      if (_kategori != null || _hanyaQris)
+                        Pressable(
+                          semanticLabel: 'Atur ulang',
+                          onTap: () => ubah(() {
+                            _kategori = null;
+                            _hanyaQris = false;
+                          }),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              'Atur ulang',
+                              style: TextStyle(
+                                color: AppColors.greenInk,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  const Divider(height: 1, color: AppColors.line),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    value: _hanyaQris,
-                    onChanged: (v) => ubah(() => _hanyaQris = v),
-                    activeTrackColor: AppColors.lime,
-                    activeThumbColor: AppColors.ink,
-                    title: const Text(
-                      'Hanya QRIS',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                  const SizedBox(height: 16),
+                  _judulBagian('Kategori'),
+                  // Enam kategori dalam kisi 3 x 2 berlebar sama. Chip
+                  // "Semua" dibuang: ketuk kategori aktif sekali lagi atau
+                  // Atur ulang untuk kembali ke semua.
+                  LayoutBuilder(
+                    builder: (_, batas) {
+                      final lebar = (batas.maxWidth - 16) / 3;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final k in _daftarKategori)
+                            SizedBox(
+                              width: lebar,
+                              child: _pilihan(
+                                labelPendek(k.nama),
+                                ikonKategori(k.nama, kunci: k.ikon),
+                                _kategori == k.nama,
+                                () => ubah(
+                                  () => _kategori = _kategori == k.nama
+                                      ? null
+                                      : k.nama,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  _judulBagian('Metode'),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          IconsaxPlusLinear.scan_barcode,
+                          size: 18,
+                          color: AppColors.ink,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'Hanya QRIS',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: _hanyaQris,
+                          onChanged: (v) => ubah(() => _hanyaQris = v),
+                          activeTrackColor: AppColors.lime,
+                          activeThumbColor: AppColors.ink,
+                          inactiveTrackColor: AppColors.onDark,
+                          inactiveThumbColor: AppColors.surface,
+                          trackOutlineColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.lime,
+                        foregroundColor: AppColors.ink,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text(
+                        'Selesai',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
                       ),
                     ),
                   ),
@@ -380,6 +691,14 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     );
   }
 
+  static Widget _judulBagian(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      t,
+      style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+    ),
+  );
+
   Widget _pilihan(
     String label,
     IconData? ikon,
@@ -391,13 +710,13 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       curve: kEaseOut,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       decoration: BoxDecoration(
         color: aktif ? AppColors.ink : AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (ikon != null) ...[
             Icon(ikon, size: 15, color: aktif ? Colors.white : AppColors.ink),
@@ -415,4 +734,21 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       ),
     ),
   );
+}
+
+/// Satu butir daftar Transaksi: judul tanggal atau satu baris transaksi.
+class _Butir {
+  final String? judul;
+  final int? total;
+  final Map<String, Object?>? transaksi;
+  final bool awal, akhir;
+
+  const _Butir.judul(this.judul, this.total)
+    : transaksi = null,
+      awal = false,
+      akhir = false;
+
+  const _Butir.baris(this.transaksi, {required this.awal, required this.akhir})
+    : judul = null,
+      total = null;
 }
