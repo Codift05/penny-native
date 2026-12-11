@@ -29,23 +29,53 @@ pada perombakan 10 Des 2026 dari aplikasi freight forwarding sebelumnya.
 - **Anti AI-slop:** tanpa label ALL-CAPS ber-letterSpacing, tanpa em-dash di
   teks UI, **tanpa angka karangan** — semua angka dihitung dari SQLite.
 - **Dua peran warna jangan tertukar:** `lime #D3F85A` = aksi interaktif;
-  `green #17A55B` / `loss #E0523D` = arti data.
+  `green #17A55B` / `loss #E0523D` = arti data. Pengecualian yang disetujui
+  user: strip kartu dompet dan kartu hero Analitik (gradasi lime, dari
+  referensi). Jangan menambah bidang lime non-interaktif lain.
 - **Satu kartu gelap (`inkDeep`) per layar** untuk hal terpenting.
 - **Hierarki angka:** hero 30px, KPI sekunder 19px (rasio ~1,6x). Menaikkan
   KPI sekunder ke 24+ membuat layar terasa "besar-besar" (user menolak ini).
 - **Bobot angka w700** dengan tracking negatif; pill/tombol kecil tetap w800.
+  Pengecualian: angka hero Beranda (38 px) dan tanggal header w500, user
+  menilai versi tebalnya terlalu bold.
+- **Font hanya Poppins** (`numStyle`/tema); referensi visual tidak mengubah
+  font. Onest khusus wordmark di `logo_mark.dart`. Dijaga `font_layar_test`.
 - **Token desain saja** dari `lib/core/theme/app_theme.dart`; jangan hard-code hex.
 - **`Pressable`** untuk semua elemen interaktif (scale + haptic).
 - **Setiap penulisan SQLite wajib `PennyDatabase.instance.notifyChanged()`**,
   kalau tidak layar tidak menyegarkan angkanya.
 - **Tanpa navbar.** Beranda satu layar; Transaksi, Analitik, Dompet dibuka
-  dari 4 pintasan di Beranda. Jangan kembalikan navbar tanpa diminta.
+  dari 3 ubin pintasan, Catat dari pil lime di samping angka jatah. Jangan
+  kembalikan navbar tanpa diminta.
+- **Referensi = inspirasi, bukan cetakan.** User takut plagiasi, jadi susunan
+  Beranda dibuat berbeda dari `docs/Referensi/Refrensi 1.png`: jangan
+  kembalikan angka di tengah, avatar di kiri, atau empat tombol bundar dalam
+  satu kartu.
+- **Desain dan warna `KartuDompet`/`TumpukanDompet` dikunci user.** Sempat
+  diganti kartu polos dan ditolak keras. Jangan ubah tanpa diminta.
 - **Geser kartu dompet hanya memilih kartu yang dilihat**, tidak menyaring
   transaksi dan tidak mengubah angka jatah. Lihat `docs/FRONTEND.md`.
 - **Layar berlatar atas gelap wajib membungkus dirinya dengan
   `AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.light)`**
   (contoh: Beranda). Tanpa itu jam iPhone hitam di atas latar gelap, dan
   bingkai iPhone di Linux ikut menampilkan teks gelap.
+- **Daftar = satu kartu putih, baris dipisah garis tipis** (`Divider`
+  `AppColors.line`), bukan satu kartu per baris. Lihat Beranda, Transaksi,
+  Dompet. User minta tampilan minimalis, tidak ramai.
+- **Alias logo baru:** nama yang juga kata sehari-hari (Mandiri, Jago,
+  Steam) masuk `persis`, bukan `alias`; tambahkan tes "kata sehari-hari".
+- **Tanpa foto atau wajah karangan:** avatar pengguna = `AvatarAnonim`
+  (siluet). User menolak ilustrasi wajah.
+- **Logo merek hanya untuk merchant yang dipilih user.** Jangan menebak
+  merek dari nama preset/kategori ("Kopi" bukan Starbucks). Logo baru: taruh
+  di `assets/merchant/`, daftarkan di `daftarLogoMerchant`, catat sumbernya di
+  `assets/merchant/SUMBER.md`.
+- **Ikon kategori hanya dari `ikonKategori`** (`lib/core/util/kategori.dart`,
+  Iconsax Linear, gaya sama dengan tombol pintasan). Jangan menambah set
+  ikon atau emoji kedua; user sudah menolak emoji 3D dan ikon Phosphor.
+  Kategori atau kata baru: tambahkan di fungsi itu dan ujinya.
+- **Layar yang dibuka lewat push butuh `Scaffold`** (lihat `_buka` di
+  Beranda); tanpa itu TextField melempar "No Material widget found".
 - **Tanpa Co-Authored-By Claude** di commit (aturan user).
 
 ## Logika yang paling mudah dirusak
@@ -61,7 +91,9 @@ ini; jalankan sebelum dan sesudah menyentuhnya.
   `.ini`-nya menunjuk ke sana. Skin ada di `android-sdk/skins/iphone_13/`.
 - `flutter run -d emulator-5554`. Hot reload = SIGUSR1, hot restart = SIGUSR2.
 - Tanpa emulator: `flutter run -d linux`, tampil dalam bingkai iPhone 13
-  (`BingkaiIphone`, hanya di Linux). Ubah ukuran jendela di
+  (`BingkaiIphone`, hanya di Linux). Jendelanya sengaja tembus pandang
+  (visual RGBA + CSS di `my_application.cc`) supaya blur Hyprland terlihat;
+  jangan kembalikan latar solid di `BingkaiIphone`. Ubah ukuran jendela di
   `linux/runner/my_application.cc` butuh build ulang penuh.
 - Aset baru / perubahan `pubspec.yaml` butuh **build ulang penuh**.
 - Uji: `cd app && XDG_CONFIG_HOME=/tmp flutter test --no-pub`.
