@@ -3,6 +3,7 @@ docs/*
 # kecuali dokumentasi teknis untuk AI lintas-tool
 !docs/FRONTEND.md
 !docs/LOCAL_ARCHITECTURE.md
+!docs/TESTING.md
 
 # Raw aset generate (sumber mentah, besar) — simpan lokal saja
 /Asset Generate/
