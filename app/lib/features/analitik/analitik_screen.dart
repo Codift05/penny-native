@@ -34,7 +34,15 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
     super.dispose();
   }
 
-  void _segarkan() => setState(() {});
+  /// Data disimpan, bukan dibuat di `build`. Dulu `future: _muat()` ada di
+  /// dalam build sehingga setiap gambar ulang (animasi tekan, ketikan)
+  /// menjalankan semua query lagi. Sekarang query hanya jalan saat data
+  /// berubah (`changeTick`) dan data lama tetap tampil selama memuat.
+  late Future<_DataAnalitik> _data = _muat();
+
+  void _segarkan() => setState(() {
+    _data = _muat();
+  });
 
   Future<_DataAnalitik> _muat() async {
     final e = PennyEngine.instance;
@@ -50,7 +58,7 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<_DataAnalitik>(
-      future: _muat(),
+      future: _data,
       builder: (context, snap) {
         final d = snap.data;
         if (d == null) {
@@ -68,63 +76,83 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
         final totalSiklus = d.kategori.fold<int>(0, (s, k) => s + k.total);
         final totalNw = d.nw.kebutuhan + d.nw.keinginan;
 
+        // Judul dan ringkasan dikunci di atas; kartu di bawahnya menggulir.
         return SafeArea(
           bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Pressable(
-                    semanticLabel: 'Kembali',
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: const Padding(
-                      padding: EdgeInsets.only(right: 10, top: 2),
-                      child: Icon(
-                        IconsaxPlusLinear.arrow_left,
-                        size: 20,
-                        color: AppColors.ink,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Pressable(
+                          semanticLabel: 'Kembali',
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: const Padding(
+                            padding: EdgeInsets.only(right: 10, top: 2),
+                            child: Icon(
+                              IconsaxPlusLinear.arrow_left,
+                              size: 20,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text('Analitik', style: numStyle(size: 20)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    // Ringkasan siklus berjalan. Dulu ada di bawah judul Transaksi;
+                    // dipindah ke sini atas permintaan user supaya layar Transaksi
+                    // hanya berisi daftar.
+                    Text(
+                      d.jumlahTransaksi == 0
+                          ? 'Siklus ini belum ada transaksi'
+                          : 'Siklus ini · ${rupiah(totalSiklus, ringkas: true)} keluar · '
+                                '${d.jumlahTransaksi} transaksi',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12.5,
                       ),
                     ),
-                  ),
-                  Expanded(child: Text('Analitik', style: numStyle(size: 20))),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 2),
-              // Ringkasan siklus berjalan. Dulu ada di bawah judul Transaksi;
-              // dipindah ke sini atas permintaan user supaya layar Transaksi
-              // hanya berisi daftar.
-              Text(
-                d.jumlahTransaksi == 0
-                    ? 'Siklus ini belum ada transaksi'
-                    : 'Siklus ini · ${rupiah(totalSiklus, ringkas: true)} keluar · '
-                          '${d.jumlahTransaksi} transaksi',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
-              ),
-              const SizedBox(height: 16),
-              _KartuMingguan(harian: d.harian),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _KotakAngka(
-                      persen: _persen(d.qris.nominal, totalSiklus),
-                      label: 'pengeluaran\nlewat QRIS',
-                      catatan: '${d.qris.jumlah} transaksi',
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                  children: [
+                    _KartuMingguan(harian: d.harian),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _KotakAngka(
+                            persen: _persen(d.qris.nominal, totalSiklus),
+                            label: 'pengeluaran\nlewat QRIS',
+                            catatan: '${d.qris.jumlah} transaksi',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _KotakAngka(
+                            persen: _persen(d.nw.keinginan, totalNw),
+                            label: 'masuk\nkeinginan',
+                            catatan: rupiah(d.nw.keinginan, ringkas: true),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _KotakAngka(
-                      persen: _persen(d.nw.keinginan, totalNw),
-                      label: 'masuk\nkeinginan',
-                      catatan: rupiah(d.nw.keinginan, ringkas: true),
-                    ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    _KartuKategori(kategori: d.kategori, total: totalSiklus),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              _KartuKategori(kategori: d.kategori, total: totalSiklus),
             ],
           ),
         );
