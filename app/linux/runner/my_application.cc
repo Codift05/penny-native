@@ -52,6 +52,29 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "penny");
   }
 
+  // Jendela tembus pandang: area di luar bingkai iPhone transparan, sehingga
+  // compositor (Hyprland, blur aktif) memburamkan wallpaper di belakangnya.
+  // Butuh visual RGBA; tanpa compositor GTK jatuh ke visual biasa (hitam).
+  GdkScreen* layar = gtk_window_get_screen(window);
+  GdkVisual* visual_rgba = gdk_screen_get_rgba_visual(layar);
+  if (visual_rgba != nullptr && gdk_screen_is_composited(layar)) {
+    gtk_widget_set_visual(GTK_WIDGET(window), visual_rgba);
+  }
+  gtk_widget_set_app_paintable(GTK_WIDGET(window), TRUE);
+  // Latar jendela dan header bar ikut transparan.
+  GtkCssProvider* css = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(
+      css,
+      "window, window.background, headerbar, .titlebar {"
+      "  background: rgba(20, 20, 20, 0.18);"
+      "  background-image: none; box-shadow: none; border: none; }"
+      "headerbar, .titlebar { color: white; }",
+      -1, nullptr);
+  gtk_style_context_add_provider_for_screen(
+      layar, GTK_STYLE_PROVIDER(css),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  g_object_unref(css);
+
   // Pas untuk bingkai iPhone 13 (lib/core/widgets/bingkai_iphone.dart).
   gtk_window_set_default_size(window, 470, 920);
 
@@ -63,7 +86,7 @@ static void my_application_activate(GApplication* application) {
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
   // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
+  gdk_rgba_parse(&background_color, "#00000000");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
