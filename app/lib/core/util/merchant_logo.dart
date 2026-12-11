@@ -473,10 +473,14 @@ const List<LogoMerchant> daftarLogoMerchant = [
   ),
 ];
 
+final _pemisahToken = RegExp(r'[^a-z0-9]+');
+final Map<String, LogoMerchant?> _cacheLogo = <String, LogoMerchant?>{};
+const int _batasCacheLogo = 512;
+
 List<String> _token(String s) => s
     .toLowerCase()
     .replaceAll("'", '')
-    .split(RegExp(r'[^a-z0-9]+'))
+    .split(_pemisahToken)
     .where((t) => t.isNotEmpty)
     .toList();
 
@@ -489,18 +493,26 @@ List<String> _token(String s) => s
 /// "before" bukan Fore. Alias [LogoMerchant.persis] hanya cocok bila seluruh
 /// teks sama persis.
 LogoMerchant? cariLogoMerchant(String merchant) {
+  if (merchant.isEmpty) return null;
+  if (_cacheLogo.containsKey(merchant)) return _cacheLogo[merchant];
   final token = _token(merchant);
-  if (token.isEmpty) return null;
-  final gabung = token.join();
-  final rangkaian = <String>{
-    for (var i = 0; i < token.length; i++)
-      for (var j = i + 1; j <= token.length; j++) token.sublist(i, j).join(),
-  };
-  for (final l in daftarLogoMerchant) {
-    if (l.persis.contains(gabung)) return l;
-    if (l.alias.any(rangkaian.contains)) return l;
+  LogoMerchant? hasil;
+  if (token.isNotEmpty) {
+    final gabung = token.join();
+    final rangkaian = <String>{
+      for (var i = 0; i < token.length; i++)
+        for (var j = i + 1; j <= token.length; j++) token.sublist(i, j).join(),
+    };
+    for (final l in daftarLogoMerchant) {
+      if (l.persis.contains(gabung) || l.alias.any(rangkaian.contains)) {
+        hasil = l;
+        break;
+      }
+    }
   }
-  return null;
+  if (_cacheLogo.length >= _batasCacheLogo) _cacheLogo.clear();
+  _cacheLogo[merchant] = hasil;
+  return hasil;
 }
 
 /// Logo yang cocok dengan teks yang sedang diketik di pemilih merchant:
