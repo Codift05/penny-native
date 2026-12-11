@@ -16,22 +16,27 @@ void main() {
     {'nama': 'Tunai', 'saldo': 95000},
   ];
 
-  Future<void> pasang(WidgetTester tester,
-      {List<Map<String, Object?>>? dompet, VoidCallback? onKetuk}) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: 350,
-            child: TumpukanDompet(
-              dompet: dompet ?? empat,
-              totalSemua: 5450000,
-              onKetuk: onKetuk,
+  Future<void> pasang(
+    WidgetTester tester, {
+    List<Map<String, Object?>>? dompet,
+    VoidCallback? onKetuk,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 350,
+              child: TumpukanDompet(
+                dompet: dompet ?? empat,
+                totalSemua: 5450000,
+                onKetuk: onKetuk,
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
   }
 
   Finder posisi(int n, int dari) =>
@@ -42,8 +47,9 @@ void main() {
     expect(posisi(1, 4), findsOneWidget);
   });
 
-  testWidgets('geser ke kiri lebih dari separuh pindah ke kartu berikutnya',
-      (tester) async {
+  testWidgets('geser ke kiri lebih dari separuh pindah ke kartu berikutnya', (
+    tester,
+  ) async {
     await pasang(tester);
     await tester.drag(find.byType(TumpukanDompet), const Offset(-220, 0));
     await tester.pumpAndSettle();
@@ -52,31 +58,38 @@ void main() {
 
   testWidgets('geser pendek dan pelan kembali ke kartu semula', (tester) async {
     await pasang(tester);
-    await tester.timedDrag(find.byType(TumpukanDompet), const Offset(-60, 0),
-        const Duration(milliseconds: 600));
+    await tester.timedDrag(
+      find.byType(TumpukanDompet),
+      const Offset(-60, 0),
+      const Duration(milliseconds: 600),
+    );
     await tester.pumpAndSettle();
     expect(posisi(1, 4), findsOneWidget);
   });
 
   testWidgets('lemparan cepat pendek tetap pindah satu kartu', (tester) async {
     await pasang(tester);
-    await tester.fling(
-        find.byType(TumpukanDompet), const Offset(-70, 0), 900);
+    await tester.fling(find.byType(TumpukanDompet), const Offset(-70, 0), 900);
     await tester.pumpAndSettle();
     expect(posisi(2, 4), findsOneWidget);
   });
 
-  testWidgets('lemparan sekuat apa pun hanya pindah satu kartu',
-      (tester) async {
+  testWidgets('lemparan sekuat apa pun hanya pindah satu kartu', (
+    tester,
+  ) async {
     await pasang(tester);
     await tester.fling(
-        find.byType(TumpukanDompet), const Offset(-300, 0), 6000);
+      find.byType(TumpukanDompet),
+      const Offset(-300, 0),
+      6000,
+    );
     await tester.pumpAndSettle();
     expect(posisi(2, 4), findsOneWidget);
   });
 
-  testWidgets('geser ke kanan di kartu pertama tertahan, tidak melingkar',
-      (tester) async {
+  testWidgets('geser ke kanan di kartu pertama tertahan, tidak melingkar', (
+    tester,
+  ) async {
     await pasang(tester);
     await tester.drag(find.byType(TumpukanDompet), const Offset(300, 0));
     await tester.pumpAndSettle();
@@ -109,28 +122,37 @@ void main() {
     expect(diketuk, 1);
   });
 
-  testWidgets('aksi semantik naik/turun mengganti kartu tanpa gestur',
-      (tester) async {
+  testWidgets('aksi semantik naik/turun mengganti kartu tanpa gestur', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pasang(tester);
     final node = tester.getSemantics(posisi(1, 4));
     expect(node.value, 'Rekening Utama, Rp 4.850.000');
     expect(node.increasedValue, 'Dompet QRIS, Rp 320.000');
     tester.semantics.performAction(
-        find.semantics.byLabel(RegExp('^Kartu dompet, 1 dari 4')),
-        SemanticsAction.increase);
+      find.semantics.byLabel(RegExp('^Kartu dompet, 1 dari 4')),
+      SemanticsAction.increase,
+    );
     await tester.pumpAndSettle();
     expect(posisi(2, 4), findsOneWidget);
     handle.dispose();
   });
 
-  testWidgets('satu dompet: tidak ada tepi kosong, tidak ada aksi geser',
-      (tester) async {
+  testWidgets('satu dompet: tidak ada tepi kosong, tidak ada aksi geser', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pasang(tester, dompet: [empat.first]);
     final node = tester.getSemantics(posisi(1, 1));
-    expect(node.getSemanticsData().hasAction(SemanticsAction.increase), isFalse);
-    expect(node.getSemanticsData().hasAction(SemanticsAction.decrease), isFalse);
+    expect(
+      node.getSemanticsData().hasAction(SemanticsAction.increase),
+      isFalse,
+    );
+    expect(
+      node.getSemanticsData().hasAction(SemanticsAction.decrease),
+      isFalse,
+    );
     handle.dispose();
   });
 
@@ -139,39 +161,47 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Kartu dompet')), findsNothing);
   });
 
-  testWidgets('nama dompet kosong tidak menjatuhkan assertion semantik',
-      (tester) async {
+  testWidgets('nama dompet kosong tidak menjatuhkan assertion semantik', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
-    await pasang(tester, dompet: [
-      {'nama': '', 'saldo': 0},
-      {'nama': '  ', 'saldo': 0},
-    ]);
+    await pasang(
+      tester,
+      dompet: [
+        {'nama': '', 'saldo': 0},
+        {'nama': '  ', 'saldo': 0},
+      ],
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     handle.dispose();
   });
 
-  testWidgets('mode kurangi gerak: kartu langsung berganti tanpa animasi',
-      (tester) async {
-    await tester.pumpWidget(MediaQuery(
-      data: const MediaQueryData(disableAnimations: true),
-      child: MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 350,
-            child: TumpukanDompet(dompet: empat, totalSemua: 0),
+  testWidgets('mode kurangi gerak: kartu langsung berganti tanpa animasi', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 350,
+              child: TumpukanDompet(dompet: empat, totalSemua: 0),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.drag(find.byType(TumpukanDompet), const Offset(-220, 0));
     await tester.pump(); // satu frame saja, tanpa pumpAndSettle
     expect(posisi(2, 4), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('isi kartu di belakang tidak dibacakan pembaca layar',
-      (tester) async {
+  testWidgets('isi kartu di belakang tidak dibacakan pembaca layar', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pasang(tester);
     final node = tester.getSemantics(posisi(1, 4));
@@ -181,8 +211,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('papan ketik: panah mengganti kartu, Enter membuka',
-      (tester) async {
+  testWidgets('papan ketik: panah mengganti kartu, Enter membuka', (
+    tester,
+  ) async {
     var diketuk = 0;
     await pasang(tester, onKetuk: () => diketuk++);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
