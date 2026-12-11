@@ -7,6 +7,8 @@ import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/rupiah.dart';
+import '../../core/widgets/avatar_anonim.dart';
+import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/tumpukan_dompet.dart';
 import '../../core/widgets/pressable.dart';
 import '../analitik/analitik_screen.dart';
@@ -15,11 +17,14 @@ import '../quick_add/quick_add_sheet.dart';
 import '../transaksi/transaksi_screen.dart';
 import '../transaksi/detail_transaksi_sheet.dart';
 
-/// Tab 1. Lima blok saja: sapaan, jatah, kartu dompet, pengeluaran rutin,
-/// transaksi hari ini.
+/// Layar utama. Zona forest: tanggal, jatah rata kiri dengan tombol Catat,
+/// tumpukan dompet. Lembar abu: tiga pintasan, transaksi hari ini,
+/// pengeluaran rutin.
 ///
-/// Versi sebelumnya punya delapan blok dan menyampaikan suasana empat kali
-/// (maskot, judul, warna bar, baris sisa). Lihat anti-slop/audit-001.
+/// Komposisinya sengaja **berbeda** dari `docs/Referensi/Refrensi 1.png`
+/// (11 Des 2026, permintaan user, takut plagiasi): angka tidak di tengah,
+/// avatar di kanan, tidak ada deretan empat tombol bundar dalam kartu putih,
+/// dan kartu dompet bukan kartu kredit. Jangan kembalikan susunan itu.
 class BerandaScreen extends StatefulWidget {
   const BerandaScreen({super.key});
 
@@ -101,9 +106,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     child: Column(
                       children: [
                         _sapaan(r),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 22),
                         _jatah(r),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
                         // Digeser ke samping untuk berganti dompet, diketuk
                         // untuk membuka daftar lengkapnya.
                         TumpukanDompet(
@@ -160,75 +165,71 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
+  /// Layar Transaksi, Analitik, dan Dompet dulunya tab di dalam Scaffold
+  /// navbar. Sejak navbar dibuang mereka dibuka lewat push, jadi Scaffold-nya
+  /// dipasang di sini. Tanpa itu tidak ada Material (TextField melempar
+  /// "No Material widget found") dan tidak ada warna latar.
   void _buka(Widget layar) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => layar))
+      .push(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(backgroundColor: AppColors.bg, body: layar),
+        ),
+      )
       .then((_) => mounted ? setState(() {}) : null);
 
-  /// Empat tombol bundar ini **adalah** navigasinya, menggantikan navbar.
-  /// Susunannya mengikuti baris Send/Request/Exchange/More di referensi.
-  Widget _navigasi() => Container(
-    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      children: [
-        _tombol(
-          IconsaxPlusBold.add,
-          'Catat',
-          utama: true,
-          onTap: () => QuickAddSheet.buka(context),
-        ),
-        _tombol(
-          IconsaxPlusLinear.receipt_2_1,
-          'Transaksi',
-          onTap: () => _buka(const TransaksiScreen()),
-        ),
-        _tombol(
-          IconsaxPlusLinear.chart_2,
-          'Analitik',
-          onTap: () => _buka(const AnalitikScreen()),
-        ),
-        _tombol(
-          IconsaxPlusLinear.empty_wallet,
-          'Dompet',
-          onTap: () => _buka(const DompetScreen()),
-        ),
-      ],
-    ),
+  /// Tiga pintasan ini **adalah** navigasinya, menggantikan navbar. Catat
+  /// tidak di sini: ia aksi utama, jadi tinggal di samping angka jatah.
+  /// Ubin persegi terpisah, ikon di kiri atas dan label di kiri bawah,
+  /// bukan deretan tombol bundar dalam satu kartu seperti di referensi.
+  Widget _navigasi() => Row(
+    children: [
+      _ubin(
+        IconsaxPlusLinear.receipt_2_1,
+        'Transaksi',
+        () => _buka(const TransaksiScreen()),
+      ),
+      const SizedBox(width: 10),
+      _ubin(
+        IconsaxPlusLinear.chart_2,
+        'Analitik',
+        () => _buka(const AnalitikScreen()),
+      ),
+      const SizedBox(width: 10),
+      _ubin(
+        IconsaxPlusLinear.empty_wallet,
+        'Dompet',
+        () => _buka(const DompetScreen()),
+      ),
+    ],
   );
 
-  Widget _tombol(
-    IconData ikon,
-    String label, {
-    bool utama = false,
-    required VoidCallback onTap,
-  }) => Expanded(
+  Widget _ubin(IconData ikon, String label, VoidCallback onTap) => Expanded(
     child: Pressable(
       semanticLabel: label,
       onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: utama ? AppColors.lime : AppColors.surfaceAlt,
-              shape: BoxShape.circle,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(ikon, size: 22, color: AppColors.ink),
+            const SizedBox(height: 18),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            child: Icon(ikon, size: 21, color: AppColors.ink),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -275,11 +276,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
     ],
   );
 
-  /// Sapaan dua baris + foto profil, mengikuti susunan header referensi.
-  ///
-  /// Maskot dipindah dari sini: wajah tersenyum di pojok tidak menyampaikan
-  /// apa pun yang belum dikatakan warna bar jatah. Tombol catat juga dibuang
-  /// karena navbar sudah punya satu.
+  /// Tanggal sebagai baris utama, salam kecil di atasnya, avatar di kanan.
   Widget _sapaan(RingkasanHarian r) {
     final kini = DateTime.now();
     final jam = kini.hour;
@@ -316,128 +313,160 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                salam,
+                style: const TextStyle(
+                  color: AppColors.onForest,
+                  fontSize: 12.5,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${hari[kini.weekday - 1]}, ${kini.day} ${bulan[kini.month - 1]}',
+                style: numStyle(
+                  size: 16,
+                  weight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
-          child: Image.asset(
-            'assets/illustrations/avatar_owner.png',
-            fit: BoxFit.cover,
+        ),
+        const AvatarAnonim(ukuran: 38),
+      ],
+    );
+  }
+
+  /// Satu titik fokus layar ini: **sisa jatah hari ini**, rata kiri, dengan
+  /// baris konteks dari mesin (jatah penuh dan sisa hari siklus) dan tombol
+  /// Catat di kanan bawahnya.
+  ///
+  /// Angkanya sisa, bukan jatah penuh, jadi angkanya sendiri yang menyusut
+  /// saat berbelanja. Merah ketika jatah terlewat.
+  Widget _jatah(RingkasanHarian r) {
+    final lewat = r.sisaHariIni < 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lewat ? 'Lewat jatah hari ini' : 'Sisa jatah hari ini',
+                style: const TextStyle(
+                  color: AppColors.onForest,
+                  fontSize: 12.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  rupiah(r.sisaHariIni.abs()),
+                  // w500, bukan w600: pada 38 px w600 terasa terlalu tebal
+                  // (permintaan user).
+                  style: numStyle(
+                    size: 38,
+                    weight: FontWeight.w500,
+                    color: lewat ? AppColors.loss : Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'dari ${rupiah(r.jatahHarian, ringkas: true)} · '
+                '${r.sisaHariSiklus} hari lagi',
+                style: const TextStyle(color: AppColors.onForest, fontSize: 12),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              salam,
-              style: const TextStyle(color: AppColors.onForest, fontSize: 12.5),
+        Pressable(
+          semanticLabel: 'Catat',
+          onTap: () => QuickAddSheet.buka(context),
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.lime,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${hari[kini.weekday - 1]}, ${kini.day} ${bulan[kini.month - 1]}',
-              style: numStyle(size: 16, color: Colors.white),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(IconsaxPlusBold.add, size: 18, color: AppColors.ink),
+                SizedBox(width: 6),
+                Text(
+                  'Catat',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Satu titik fokus layar ini, dan hanya dua elemen seperti blok
-  /// "Total Balance" di referensi: label kecil dan satu angka besar.
-  ///
-  /// Angkanya **sisa jatah hari ini**, bukan jatah penuh. Dengan begitu
-  /// angkanya sendiri yang menyusut saat berbelanja, sehingga tidak perlu
-  /// progress bar maupun baris "terpakai sekian" untuk menyampaikan hal yang
-  /// sama. Warna merah menggantikan bar ketika jatah terlewat.
-  Widget _jatah(RingkasanHarian r) {
-    final lewat = r.sisaHariIni < 0;
-    return Column(
-      children: [
-        Text(
-          lewat ? 'Lewat jatah hari ini' : 'Sisa jatah hari ini',
-          style: const TextStyle(color: AppColors.onForest, fontSize: 12.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          rupiah(r.sisaHariIni.abs()),
-          style: numStyle(
-            size: 38,
-            color: lewat ? AppColors.loss : Colors.white,
           ),
         ),
       ],
     );
   }
 
-  /// Pengeluaran rutin sebagai kartu putih berisi lingkaran + dua baris
-  /// teks, mengikuti kartu Scheduled Payments di referensi.
+  /// Pengeluaran rutin sebagai pil satu baris (logo, nama, nominal), sekali
+  /// ketuk membuka Catat yang sudah terisi.
   Widget _preset(List<Map<String, Object?>> preset) => SizedBox(
-    height: 64,
+    height: 46,
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       itemCount: preset.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 10),
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
       itemBuilder: (_, i) {
         final p = preset[i];
+        final label = p['label'] as String? ?? '-';
+        final merchant = (p['merchant'] as String? ?? '').trim();
         return Pressable(
-          semanticLabel: 'Catat ${p['label']}',
+          semanticLabel: 'Catat $label',
           onTap: () => QuickAddSheet.buka(
             context,
             nominalAwal: (p['nominal'] as num?)?.toInt(),
-            merchantAwal: p['label'] as String?,
+            // Merchant pilihan user bila ada; kalau belum, nama preset
+            // seperti sebelumnya supaya riwayat tetap punya keterangan.
+            merchantAwal: merchant.isNotEmpty ? merchant : label,
           ),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.greenSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    IconsaxPlusBold.flash_1,
-                    size: 16,
-                    color: AppColors.greenInk,
+                GambarMerchant(
+                  kategori: p['kategori'] as String? ?? '',
+                  merchant: merchant,
+                  nama: label,
+                  ukuran: 34,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p['label'] as String? ?? '-',
-                      style: const TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      rupiah(
-                        (p['nominal'] as num?)?.toInt() ?? 0,
-                        ringkas: true,
-                      ),
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 6),
+                Text(
+                  rupiah((p['nominal'] as num?)?.toInt() ?? 0, ringkas: true),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
