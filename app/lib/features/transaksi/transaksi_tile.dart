@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
 import '../../core/util/rupiah.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/pressable.dart';
+import '../../core/widgets/gambar_merchant.dart';
 
-/// Satu baris transaksi, dipakai di Beranda dan tab Transaksi.
+/// Satu baris transaksi di layar Transaksi (tanpa kartu; lihat pemanggil).
 class TransaksiTile extends StatelessWidget {
   final Map<String, Object?> t;
   final VoidCallback? onTap;
@@ -19,55 +20,60 @@ class TransaksiTile extends StatelessWidget {
     final kategori = t['kategori'] as String? ?? 'Lainnya';
     final merchant = (t['merchant'] as String? ?? '').trim();
     final metode = t['metode'] as String? ?? 'tunai';
-    final want = ((t['is_want'] as num?)?.toInt() ?? 0) == 1;
     final waktu = DateTime.tryParse(t['created_at'] as String? ?? '');
 
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(ikonKategori(kategori), size: 18, color: AppColors.ink),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(merchant.isEmpty ? kategori : merchant,
+    // Baris polos tanpa kartu sendiri: layar Transaksi menumpuk baris satu
+    // hari di dalam satu kartu bergaris pemisah, sama dengan Beranda.
+    return Pressable(
+      onTap: onTap ?? () {},
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            // Logo resmi bila merchant yang ditulis user dikenal (Shopee, Gojek,
+            // PLN, ...), selain itu ikon kategori. Sama dengan kartu preset.
+            GambarMerchant(kategori: kategori, merchant: merchant, ukuran: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    merchant.isEmpty ? kategori : merchant,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    labelMetode(metode),
-                    if (waktu != null)
-                      '${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')}',
-                    if (want) 'keinginan',
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
-                ),
-              ],
+                      color: AppColors.ink,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      labelMetode(metode),
+                      if (waktu != null)
+                        '${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')}',
+                    ].join(' · '),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            '${masuk ? '+' : '-'}${rupiah(nominal, ringkas: true)}',
-            style: numStyle(
-                size: 14, color: masuk ? AppColors.green : AppColors.ink),
-          ),
-        ],
+            Text(
+              // Semua baris pengeluaran, jadi tanda minus hanya bising;
+              // pemasukan tetap ditandai "+" hijau.
+              '${masuk ? '+' : ''}${rupiah(nominal, ringkas: true)}',
+              style: numStyle(
+                size: 14,
+                color: masuk ? AppColors.green : AppColors.ink,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
