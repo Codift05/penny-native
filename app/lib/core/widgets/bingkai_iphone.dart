@@ -151,109 +151,106 @@ class _BingkaiIphoneState extends State<BingkaiIphone> {
     final total = Size(badan.width + _tombol * 2, badan.height);
     final host = MediaQuery.of(context);
 
-    return ColoredBox(
-      color: AppColors.bg,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: FittedBox(
-          child: SizedBox.fromSize(
-            size: total,
-            child: Stack(
-              children: [
-                // Tombol samping: hening + volume di kiri, daya di kanan.
-                _tonjolan(kiri: true, atas: 168, tinggi: 30),
-                _tonjolan(kiri: true, atas: 226, tinggi: 62),
-                _tonjolan(kiri: true, atas: 300, tinggi: 62),
-                _tonjolan(kiri: false, atas: 250, tinggi: 98),
-                // Pita logam luar.
-                Positioned(
-                  left: _tombol,
-                  top: 0,
-                  width: badan.width,
-                  height: badan.height,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.inkSoft,
-                      borderRadius: BorderRadius.circular(_sudutLayar + tebal),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x33000000),
-                          blurRadius: 30,
-                          offset: Offset(0, 14),
+    // Transparan: jendela Linux dibuat tembus pandang di my_application.cc,
+    // jadi di luar bingkai terlihat wallpaper yang diburamkan compositor.
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: FittedBox(
+        child: SizedBox.fromSize(
+          size: total,
+          child: Stack(
+            children: [
+              // Tombol samping: hening + volume di kiri, daya di kanan.
+              _tonjolan(kiri: true, atas: 168, tinggi: 30),
+              _tonjolan(kiri: true, atas: 226, tinggi: 62),
+              _tonjolan(kiri: true, atas: 300, tinggi: 62),
+              _tonjolan(kiri: false, atas: 250, tinggi: 98),
+              // Pita logam luar.
+              Positioned(
+                left: _tombol,
+                top: 0,
+                width: badan.width,
+                height: badan.height,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.inkSoft,
+                    borderRadius: BorderRadius.circular(_sudutLayar + tebal),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 30,
+                        offset: Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Bezel hitam.
+              Positioned(
+                left: _tombol + _logam,
+                top: _logam,
+                width: badan.width - _logam * 2,
+                height: badan.height - _logam * 2,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.inkDeep,
+                    borderRadius: BorderRadius.circular(_sudutLayar + _bezel),
+                  ),
+                ),
+              ),
+              // Layar: aplikasi sungguhan dengan MediaQuery iPhone 13.
+              Positioned(
+                left: _tombol + tebal,
+                top: tebal,
+                width: layar.width,
+                height: layar.height,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(_sudutLayar),
+                  child: MediaQuery(
+                    data: host.copyWith(
+                      size: layar,
+                      padding: _amanLayar,
+                      viewPadding: _amanLayar,
+                      viewInsets: EdgeInsets.zero,
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _PembacaGaya(
+                            key: _kunciLayar,
+                            child: widget.child,
+                          ),
+                        ),
+                        // Bilah status di atas aplikasi, tidak menangkap
+                        // sentuhan, di luar pembaca gaya supaya tidak
+                        // membaca dirinya sendiri.
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: _amanLayar.top,
+                          child: IgnorePointer(
+                            child: _BilahStatus(
+                              jam: _jam,
+                              baterai: _baterai,
+                              mengisi: _mengisi,
+                              warna: _teksTerang ? Colors.white : AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        // Poni dan garis beranda digambar di atas
+                        // aplikasi dan tidak menangkap sentuhan.
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(painter: _PoniPainter()),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                // Bezel hitam.
-                Positioned(
-                  left: _tombol + _logam,
-                  top: _logam,
-                  width: badan.width - _logam * 2,
-                  height: badan.height - _logam * 2,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.inkDeep,
-                      borderRadius: BorderRadius.circular(_sudutLayar + _bezel),
-                    ),
-                  ),
-                ),
-                // Layar: aplikasi sungguhan dengan MediaQuery iPhone 13.
-                Positioned(
-                  left: _tombol + tebal,
-                  top: tebal,
-                  width: layar.width,
-                  height: layar.height,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(_sudutLayar),
-                    child: MediaQuery(
-                      data: host.copyWith(
-                        size: layar,
-                        padding: _amanLayar,
-                        viewPadding: _amanLayar,
-                        viewInsets: EdgeInsets.zero,
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: _PembacaGaya(
-                              key: _kunciLayar,
-                              child: widget.child,
-                            ),
-                          ),
-                          // Bilah status di atas aplikasi, tidak menangkap
-                          // sentuhan, di luar pembaca gaya supaya tidak
-                          // membaca dirinya sendiri.
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: 0,
-                            height: _amanLayar.top,
-                            child: IgnorePointer(
-                              child: _BilahStatus(
-                                jam: _jam,
-                                baterai: _baterai,
-                                mengisi: _mengisi,
-                                warna: _teksTerang
-                                    ? Colors.white
-                                    : AppColors.ink,
-                              ),
-                            ),
-                          ),
-                          // Poni dan garis beranda digambar di atas
-                          // aplikasi dan tidak menangkap sentuhan.
-                          const Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(painter: _PoniPainter()),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
