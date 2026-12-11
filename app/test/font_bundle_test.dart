@@ -19,11 +19,23 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                Text('Regular 400', style: GoogleFonts.poppins(fontWeight: FontWeight.w400)),
-                Text('Medium 500', style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                Text(
+                  'Regular 400',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w400),
+                ),
+                Text(
+                  'Medium 500',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                ),
                 Text('SemiBold 600', style: labelStyle()),
-                Text('Bold 700', style: numStyle(size: 30, weight: FontWeight.w700)),
-                Text('ExtraBold 800', style: GoogleFonts.poppins(fontWeight: FontWeight.w800)),
+                Text(
+                  'Bold 700',
+                  style: numStyle(size: 30, weight: FontWeight.w700),
+                ),
+                Text(
+                  'ExtraBold 800',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w800),
+                ),
               ],
             ),
           ),
