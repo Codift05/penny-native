@@ -28,11 +28,11 @@ class AppColors {
 
   // Hijau tua (ikut docs/Referensi/Refrensi 1.png) - dipakai sebagai latar
   // Beranda dan kartu dompet, bukan sebagai arti data.
-  static const forest = Color(0xFF243731);      // latar layar
-  static const forestCard = Color(0xFF27594E);  // kartu dompet
+  static const forest = Color(0xFF243731); // latar layar
+  static const forestCard = Color(0xFF27594E); // kartu dompet
   static const forestPanel = Color(0xFF1C2B26); // panel lebih gelap
-  static const onForest = Color(0xFF9DB3AC);    // teks sekunder di atas forest
-  static const sand = Color(0xFFDAAC71);        // kartu lapis belakang
+  static const onForest = Color(0xFF9DB3AC); // teks sekunder di atas forest
+  static const sand = Color(0xFFDAAC71); // kartu lapis belakang
 
   // Semantik finansial
   static const loss = Color(0xFFE0523D);
@@ -88,39 +88,39 @@ TextStyle numStyle({
   double size = 20,
   FontWeight weight = FontWeight.w600,
   Color? color,
-}) =>
-    GoogleFonts.poppins(
-      fontSize: size,
-      fontWeight: weight,
-      color: color ?? AppColors.ink,
-      height: 1.1,
-      letterSpacing: size >= 26
-          ? -0.8
-          : size >= 20
-              ? -0.4
-              : -0.2,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+}) => GoogleFonts.poppins(
+  fontSize: size,
+  fontWeight: weight,
+  color: color ?? AppColors.ink,
+  height: 1.1,
+  letterSpacing: size >= 26
+      ? -0.8
+      : size >= 20
+      ? -0.4
+      : -0.2,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
 
 /// Caption/label (sentence case, bukan eyebrow all-caps). Tenang, mudah dibaca.
 TextStyle labelStyle({Color? color}) => GoogleFonts.poppins(
-      fontSize: 13,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -0.1,
-      color: color ?? AppColors.muted,
-    );
+  fontSize: 13,
+  fontWeight: FontWeight.w500,
+  letterSpacing: -0.1,
+  color: color ?? AppColors.muted,
+);
 
 ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.green,
-    brightness: Brightness.light,
-  ).copyWith(
-    primary: AppColors.ink,
-    secondary: AppColors.green,
-    surface: AppColors.surface,
-    onSurface: AppColors.ink,
-    error: AppColors.loss,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.green,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: AppColors.ink,
+        secondary: AppColors.green,
+        surface: AppColors.surface,
+        onSurface: AppColors.ink,
+        error: AppColors.loss,
+      );
 
   final text = GoogleFonts.poppinsTextTheme().apply(
     bodyColor: AppColors.inkSoft,
@@ -134,10 +134,12 @@ ThemeData buildAppTheme() {
     textTheme: text,
     splashFactory: InkSparkle.splashFactory,
     // Transisi pindah layar: slide horizontal + swipe-back (ala iOS), konsisten.
-    pageTransitionsTheme: PageTransitionsTheme(builders: {
-      for (final p in TargetPlatform.values)
-        p: const CupertinoPageTransitionsBuilder(),
-    }),
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final p in TargetPlatform.values)
+          p: const CupertinoPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.ink,
