@@ -62,7 +62,10 @@ class Wordmark extends StatelessWidget {
         style: base,
         children: [
           const TextSpan(text: 'FreightIntel'),
-          TextSpan(text: ' AI', style: base.copyWith(color: AppColors.green)),
+          TextSpan(
+            text: ' AI',
+            style: base.copyWith(color: AppColors.green),
+          ),
         ],
       ),
     );
