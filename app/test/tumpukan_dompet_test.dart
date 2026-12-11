@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:penny/core/widgets/kartu_dompet.dart';
 import 'package:penny/core/widgets/tumpukan_dompet.dart';
 
 /// Menguji tumpukan kartu dompet dengan gestur sungguhan: geser pelan, lempar
@@ -227,5 +228,24 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(diketuk, 1);
+  });
+
+  testWidgets('tiap kartu terisolasi RepaintBoundary agar geser ringan', (
+    tester,
+  ) async {
+    await pasang(tester);
+    final kartu = find.byType(KartuDompet);
+    expect(kartu, findsWidgets);
+    for (final e in kartu.evaluate()) {
+      final punyaBoundary =
+          find
+              .ancestor(
+                of: find.byWidget(e.widget),
+                matching: find.byType(RepaintBoundary),
+              )
+              .evaluate()
+              .isNotEmpty;
+      expect(punyaBoundary, isTrue);
+    }
   });
 }
