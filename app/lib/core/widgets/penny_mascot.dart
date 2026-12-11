@@ -14,14 +14,19 @@ class PennyMascot extends StatelessWidget {
   /// Di atas kartu gelap, garis wajah dibuat terang.
   final bool onDark;
 
-  const PennyMascot(this.mood, {super.key, this.size = 56, this.onDark = false});
+  const PennyMascot(
+    this.mood, {
+    super.key,
+    this.size = 56,
+    this.onDark = false,
+  });
 
   static Color warna(MoodState m) => switch (m) {
-        MoodState.chill => AppColors.green,
-        MoodState.alert => AppColors.warning,
-        MoodState.panic => AppColors.loss,
-        MoodState.broken => AppColors.loss,
-      };
+    MoodState.chill => AppColors.green,
+    MoodState.alert => AppColors.warning,
+    MoodState.panic => AppColors.loss,
+    MoodState.broken => AppColors.loss,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +50,11 @@ class _PennyPainter extends CustomPainter {
     final isi = PennyMascot.warna(mood);
 
     // Badan koin.
-    canvas.drawCircle(c, s * 0.46, Paint()..color = isi.withValues(alpha: 0.18));
+    canvas.drawCircle(
+      c,
+      s * 0.46,
+      Paint()..color = isi.withValues(alpha: 0.18),
+    );
     canvas.drawCircle(
       c,
       s * 0.46,
@@ -70,13 +79,27 @@ class _PennyPainter extends CustomPainter {
         // Mata lengkung ke atas, senyum lebar.
         for (final x in [c.dx - dx, c.dx + dx]) {
           canvas.drawArc(
-            Rect.fromCenter(center: Offset(x, mataY), width: s * 0.17, height: s * 0.14),
-            3.6, 2.1, false, garis,
+            Rect.fromCenter(
+              center: Offset(x, mataY),
+              width: s * 0.17,
+              height: s * 0.14,
+            ),
+            3.6,
+            2.1,
+            false,
+            garis,
           );
         }
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(c.dx, c.dy + s * 0.08), width: s * 0.34, height: s * 0.26),
-          0.5, 2.1, false, garis,
+          Rect.fromCenter(
+            center: Offset(c.dx, c.dy + s * 0.08),
+            width: s * 0.34,
+            height: s * 0.26,
+          ),
+          0.5,
+          2.1,
+          false,
+          garis,
         );
       case MoodState.alert:
         // Mata bulat, mulut datar.
@@ -94,19 +117,38 @@ class _PennyPainter extends CustomPainter {
           canvas.drawCircle(Offset(x, mataY), s * 0.075, mataIsi);
         }
         canvas.drawOval(
-          Rect.fromCenter(center: Offset(c.dx, c.dy + s * 0.17), width: s * 0.15, height: s * 0.17),
+          Rect.fromCenter(
+            center: Offset(c.dx, c.dy + s * 0.17),
+            width: s * 0.15,
+            height: s * 0.17,
+          ),
           garis,
         );
       case MoodState.broken:
         // Mata silang, mulut melengkung ke bawah.
         for (final x in [c.dx - dx, c.dx + dx]) {
           final r = s * 0.06;
-          canvas.drawLine(Offset(x - r, mataY - r), Offset(x + r, mataY + r), garis);
-          canvas.drawLine(Offset(x + r, mataY - r), Offset(x - r, mataY + r), garis);
+          canvas.drawLine(
+            Offset(x - r, mataY - r),
+            Offset(x + r, mataY + r),
+            garis,
+          );
+          canvas.drawLine(
+            Offset(x + r, mataY - r),
+            Offset(x - r, mataY + r),
+            garis,
+          );
         }
         canvas.drawArc(
-          Rect.fromCenter(center: Offset(c.dx, c.dy + s * 0.26), width: s * 0.34, height: s * 0.24),
-          3.6, 2.1, false, garis,
+          Rect.fromCenter(
+            center: Offset(c.dx, c.dy + s * 0.26),
+            width: s * 0.34,
+            height: s * 0.24,
+          ),
+          3.6,
+          2.1,
+          false,
+          garis,
         );
     }
   }
