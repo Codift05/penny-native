@@ -96,10 +96,11 @@ class _HighlightCardState extends State<HighlightCard> {
         borderRadius: BorderRadius.circular(AppRadii.card),
         boxShadow: [
           BoxShadow(
-              color: AppColors.inkDeep.withValues(alpha: 0.26),
-              blurRadius: 26,
-              offset: const Offset(0, 14),
-              spreadRadius: -10),
+            color: AppColors.inkDeep.withValues(alpha: 0.26),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+            spreadRadius: -10,
+          ),
         ],
       ),
       child: Column(
@@ -114,8 +115,10 @@ class _HighlightCardState extends State<HighlightCard> {
                 maxRadius: 56,
               ),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.lime,
                   borderRadius: BorderRadius.circular(AppRadii.card - 4),
@@ -159,13 +162,16 @@ class _HighlightCardState extends State<HighlightCard> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(w.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.62),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500)),
+                  Text(
+                    w.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.62),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -178,15 +184,19 @@ class _HighlightCardState extends State<HighlightCard> {
                                 behavior: HitTestBehavior.opaque,
                                 onTap: (w.valueFull != null && !_hidden)
                                     ? () =>
-                                        setState(() => _detailed = !_detailed)
+                                          setState(() => _detailed = !_detailed)
                                     : null,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: Text(shown,
-                                      maxLines: 1,
-                                      style: numStyle(
-                                          size: 30, color: Colors.white)),
+                                  child: Text(
+                                    shown,
+                                    maxLines: 1,
+                                    style: numStyle(
+                                      size: 30,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -197,11 +207,12 @@ class _HighlightCardState extends State<HighlightCard> {
                                   : 'Sembunyikan nilai',
                               onTap: () => setState(() => _hidden = !_hidden),
                               child: Icon(
-                                  _hidden
-                                      ? IconsaxPlusLinear.eye_slash
-                                      : IconsaxPlusLinear.eye,
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                  size: 18),
+                                _hidden
+                                    ? IconsaxPlusLinear.eye_slash
+                                    : IconsaxPlusLinear.eye,
+                                color: Colors.white.withValues(alpha: 0.55),
+                                size: 18,
+                              ),
                             ),
                           ],
                         ),
@@ -209,29 +220,35 @@ class _HighlightCardState extends State<HighlightCard> {
                       if (w.delta != null)
                         Container(
                           padding: EdgeInsets.symmetric(
-                              horizontal: hasBanner ? 6 : 10,
-                              vertical: hasBanner ? 2 : 5),
+                            horizontal: hasBanner ? 6 : 10,
+                            vertical: hasBanner ? 2 : 5,
+                          ),
                           decoration: hasBanner
                               ? null
                               : BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.08),
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.pill),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
                                 ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                  w.deltaUp
-                                      ? Icons.arrow_drop_up_rounded
-                                      : Icons.arrow_drop_down_rounded,
-                                  size: 20,
-                                  color: deltaColor),
-                              Text(w.delta!,
-                                  style: TextStyle(
-                                      color: deltaColor,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700)),
+                                w.deltaUp
+                                    ? Icons.arrow_drop_up_rounded
+                                    : Icons.arrow_drop_down_rounded,
+                                size: 20,
+                                color: deltaColor,
+                              ),
+                              Text(
+                                w.delta!,
+                                style: TextStyle(
+                                  color: deltaColor,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -239,13 +256,16 @@ class _HighlightCardState extends State<HighlightCard> {
                   ),
                   if (w.sub != null) ...[
                     const SizedBox(height: 6),
-                    Text(w.sub!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.52),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500)),
+                    Text(
+                      w.sub!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.52),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -323,31 +343,39 @@ class StatTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
               Flexible(
-                child: Text(value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: numStyle(size: 19, color: valueColor)),
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: numStyle(size: 19, color: valueColor),
+                ),
               ),
               if (unit != null) ...[
                 const SizedBox(width: 4),
-                Text(unit!,
-                    style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  unit!,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ],
           ),
@@ -355,20 +383,31 @@ class StatTile extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                Icon(deltaUp ? Icons.arrow_drop_up : Icons.arrow_drop_down,
-                    size: 15, color: dc),
-                Text(delta!,
-                    style: TextStyle(
-                        color: dc, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                Icon(
+                  deltaUp ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                  size: 15,
+                  color: dc,
+                ),
+                Text(
+                  delta!,
+                  style: TextStyle(
+                    color: dc,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text(deltaNote,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500)),
+                  child: Text(
+                    deltaNote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),
