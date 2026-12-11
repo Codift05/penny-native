@@ -5,6 +5,7 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/util/kategori.dart';
 import '../../core/util/rupiah.dart';
 import '../../core/widgets/pressable.dart';
 
@@ -19,36 +20,40 @@ class QuickAddSheet extends StatefulWidget {
   final String? merchantAwal;
   final String? sumber;
 
-  const QuickAddSheet(
-      {super.key, this.nominalAwal, this.merchantAwal, this.sumber});
+  const QuickAddSheet({
+    super.key,
+    this.nominalAwal,
+    this.merchantAwal,
+    this.sumber,
+  });
 
   static Future<bool?> buka(
     BuildContext context, {
     int? nominalAwal,
     String? merchantAwal,
     String? sumber,
-  }) =>
-      showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        builder: (_) => QuickAddSheet(
-          nominalAwal: nominalAwal,
-          merchantAwal: merchantAwal,
-          sumber: sumber,
-        ),
-      );
+  }) => showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => QuickAddSheet(
+      nominalAwal: nominalAwal,
+      merchantAwal: merchantAwal,
+      sumber: sumber,
+    ),
+  );
 
   @override
   State<QuickAddSheet> createState() => _QuickAddSheetState();
 }
 
 class _QuickAddSheetState extends State<QuickAddSheet> {
-  late String _angka =
-      (widget.nominalAwal ?? 0) > 0 ? '${widget.nominalAwal}' : '';
+  late String _angka = (widget.nominalAwal ?? 0) > 0
+      ? '${widget.nominalAwal}'
+      : '';
   List<Kategori> _kategori = const [];
   String? _pilih;
   bool _menyimpan = false;
@@ -115,10 +120,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          Text(rupiah(_nominal),
-              style: numStyle(
-                  size: 34,
-                  color: _nominal > 0 ? AppColors.ink : AppColors.muted)),
+          Text(
+            rupiah(_nominal),
+            style: numStyle(
+              size: 34,
+              color: _nominal > 0 ? AppColors.ink : AppColors.muted,
+            ),
+          ),
           const SizedBox(height: 18),
           _barisKategori(),
           const SizedBox(height: 10),
@@ -129,18 +137,25 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor:
-                      _nominal > 0 ? AppColors.lime : AppColors.line,
-                  foregroundColor:
-                      _nominal > 0 ? AppColors.ink : AppColors.muted,
+                  backgroundColor: _nominal > 0
+                      ? AppColors.lime
+                      : AppColors.line,
+                  foregroundColor: _nominal > 0
+                      ? AppColors.ink
+                      : AppColors.muted,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.pill)),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
                 ),
                 onPressed: _nominal > 0 ? _simpan : null,
-                child: Text(_menyimpan ? 'Menyimpan' : 'Simpan',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 15)),
+                child: Text(
+                  _menyimpan ? 'Menyimpan' : 'Simpan',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
               ),
             ),
           ),
@@ -150,39 +165,66 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   }
 
   Widget _barisKategori() => SizedBox(
-        height: 36,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: _kategori.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final k = _kategori[i];
-            final aktif = _pilih == k.nama;
-            return Pressable(
-              onTap: () => setState(() => _pilih = k.nama),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                curve: kEaseOut,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: aktif ? AppColors.ink : AppColors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
+    height: 36,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: _kategori.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (_, i) {
+        final k = _kategori[i];
+        final aktif = _pilih == k.nama;
+        return Pressable(
+          onTap: () => setState(() => _pilih = k.nama),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: kEaseOut,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: aktif ? AppColors.ink : AppColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  ikonKategori(k.nama, kunci: k.ikon),
+                  size: 15,
+                  color: aktif ? Colors.white : AppColors.muted,
                 ),
-                child: Text(k.nama,
-                    style: TextStyle(
-                        color: aktif ? Colors.white : AppColors.muted,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600)),
-              ),
-            );
-          },
-        ),
-      );
+                const SizedBox(width: 6),
+                Text(
+                  k.nama,
+                  style: TextStyle(
+                    color: aktif ? Colors.white : AppColors.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 
   Widget _numpad() {
-    const tombol = ['1','2','3','4','5','6','7','8','9','000','0','<'];
+    const tombol = [
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '000',
+      '0',
+      '<',
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: GridView.count(
@@ -200,8 +242,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 margin: const EdgeInsets.all(4),
                 alignment: Alignment.center,
                 child: t == '<'
-                    ? const Icon(IconsaxPlusLinear.arrow_left_3,
-                        size: 21, color: AppColors.ink)
+                    ? const Icon(
+                        IconsaxPlusLinear.arrow_left_3,
+                        size: 21,
+                        color: AppColors.ink,
+                      )
                     : Text(t, style: numStyle(size: 22)),
               ),
             ),
