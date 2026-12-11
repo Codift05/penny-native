@@ -36,11 +36,15 @@ class JatahHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Jatah aman hari ini',
-                        style: TextStyle(color: AppColors.onDark, fontSize: 12.5)),
+                    const Text(
+                      'Jatah aman hari ini',
+                      style: TextStyle(color: AppColors.onDark, fontSize: 12.5),
+                    ),
                     const SizedBox(height: 8),
-                    Text(rupiah(r.jatahHarian),
-                        style: numStyle(size: 30, color: Colors.white)),
+                    Text(
+                      rupiah(r.jatahHarian),
+                      style: numStyle(size: 30, color: Colors.white),
+                    ),
                   ],
                 ),
               ),
@@ -70,21 +74,28 @@ class JatahHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(r.mood.pesan,
-              style: const TextStyle(
-                  color: AppColors.onDark, fontSize: 12, height: 1.4)),
+          Text(
+            r.mood.pesan,
+            style: const TextStyle(
+              color: AppColors.onDark,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _kolom(String label, String nilai, {Color? warna}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: const TextStyle(color: AppColors.onDark, fontSize: 11.5)),
-          const SizedBox(height: 3),
-          Text(nilai, style: numStyle(size: 16, color: warna ?? Colors.white)),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: AppColors.onDark, fontSize: 11.5),
+      ),
+      const SizedBox(height: 3),
+      Text(nilai, style: numStyle(size: 16, color: warna ?? Colors.white)),
+    ],
+  );
 }
