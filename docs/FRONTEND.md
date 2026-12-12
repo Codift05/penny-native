@@ -238,7 +238,8 @@ terasa.
     kisi 4 kolom 88 logo merchant + kolom cari + tombol Lepas.
   - `QuickAddSheet`: dirapikan dari 4 baris geser horizontal menjadi 1 baris
     Merchant (+ tombol `Pilih` buka kisi logo), 1 baris Kategori, dan 1 baris
-    ringkas tanpa scroll (`Dompet & Metode` + toggle `Kebutuhan/Keinginan`).
+    ringkas tanpa scroll (`Dompet & Metode` dengan ikon pemilih `unfold_more`
+    + garis tepi tipis, dan toggle `Kebutuhan/Keinginan`).
     Mengetuk `Dompet & Metode` membuka lembar pemilih yang tersinkron 2 arah
     (metode + daftar dompet beserta saldonya).
   - `DetailTransaksiSheet`: memakai `PilihLogoMerchantSheet` yang sama lewat

@@ -570,6 +570,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               decoration: BoxDecoration(
                 color: AppColors.surfaceAlt,
                 borderRadius: BorderRadius.circular(AppRadii.pill),
+                border: Border.all(color: AppColors.line),
               ),
               child: Row(
                 children: [
@@ -593,9 +594,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   ),
                   const SizedBox(width: 4),
                   const Icon(
-                    IconsaxPlusLinear.arrow_down_1,
-                    size: 14,
-                    color: AppColors.muted,
+                    Icons.unfold_more_rounded,
+                    size: 17,
+                    color: AppColors.inkSoft,
                   ),
                 ],
               ),
