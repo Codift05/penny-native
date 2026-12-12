@@ -144,24 +144,34 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         top: Radius.circular(28),
                       ),
                     ),
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                    // Tiga ubin pintasan dikunci di atas lembar abu supaya
+                    // tetap mudah dijangkau saat daftar di bawahnya digulir.
+                    child: Column(
                       children: [
-                        _navigasi(),
-                        const SizedBox(height: 22),
-                        _judul(
-                          'Transaksi hari ini',
-                          aksi: d.hariIni.isEmpty ? null : 'Lihat semua',
-                          onAksi: () => _buka(const TransaksiScreen()),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+                          child: _navigasi(),
                         ),
-                        const SizedBox(height: 10),
-                        _kartuTransaksi(d.hariIni),
-                        if (d.preset.isNotEmpty) ...[
-                          const SizedBox(height: 22),
-                          _judul('Pengeluaran rutin'),
-                          const SizedBox(height: 10),
-                          _preset(d.preset),
-                        ],
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                            children: [
+                              _judul(
+                                'Transaksi hari ini',
+                                aksi: d.hariIni.isEmpty ? null : 'Lihat semua',
+                                onAksi: () => _buka(const TransaksiScreen()),
+                              ),
+                              const SizedBox(height: 10),
+                              _kartuTransaksi(d.hariIni),
+                              if (d.preset.isNotEmpty) ...[
+                                const SizedBox(height: 22),
+                                _judul('Pengeluaran rutin'),
+                                const SizedBox(height: 10),
+                                _preset(d.preset),
+                              ],
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),

@@ -237,6 +237,18 @@ void main() {
     expect(find.text('Belum ada catatan hari ini.'), findsOneWidget);
   });
 
+  testWidgets('Beranda: tiga ubin pintasan tetap di atas saat digulir', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(390, 700));
+    await pasang(t, const BerandaScreen());
+    await segarkan(t);
+    final awal = t.getTopLeft(find.text('Transaksi'));
+    await t.drag(find.byType(ListView).first, const Offset(0, -400));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('Transaksi')), awal);
+  });
+
   for (final (judul, layar) in [
     ('Analitik', const AnalitikScreen() as Widget),
     ('Dompet & atur', const DompetScreen() as Widget),
