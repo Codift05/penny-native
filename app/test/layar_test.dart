@@ -6,6 +6,7 @@ import 'package:penny/core/util/rupiah.dart';
 import 'package:penny/core/widgets/pressable.dart';
 import 'package:penny/features/analitik/analitik_screen.dart';
 import 'package:penny/features/beranda/beranda_screen.dart';
+import 'package:penny/features/beranda/support_developer_screen.dart';
 import 'package:penny/features/dompet/atur_sheet.dart';
 import 'package:penny/features/dompet/dompet_screen.dart';
 import 'package:penny/features/dompet/preset_sheet.dart';
@@ -49,6 +50,15 @@ void main() {
       await buka(t, const BerandaScreen());
       await ketuk(t, find.text('Catat'));
       expect(find.byType(QuickAddSheet), findsOneWidget);
+    });
+
+    testWidgets('avatar profil membuka halaman Dukung developer', (t) async {
+      await buka(t, const BerandaScreen());
+      await ketuk(t, find.bySemanticsLabel(RegExp('^Dukung developer')));
+      expect(find.byType(SupportDeveloperScreen), findsOneWidget);
+      expect(find.text('Codift05'), findsOneWidget);
+      expect(find.text('github.com/Codift05'), findsOneWidget);
+      expect(find.text('github.com/Codift05/penny-native'), findsOneWidget);
     });
 
     testWidgets('preset membuka Catat yang sudah terisi nominalnya', (t) async {
