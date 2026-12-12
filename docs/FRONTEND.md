@@ -234,6 +234,15 @@ terasa.
 
 ## Changelog
 
+- 2026-12-12 — **Data awal bersih siap rilis (Rp 0 & 0 transaksi) + workflow iOS Penny v2.0.0.**
+  - `PennyDatabase.init()` secara bawaan (`seedContoh: false`) kini memulai
+    instalasi baru dengan semua saldo dompet **Rp 0**, target anggaran **Rp 0**,
+    dan **0 transaksi** (hanya 6 kategori bawaan & 4 preset pintasan). Tes
+    memakai `seedContoh: true` di `test/_bantu.dart`, plus tes baru
+    `test/data_awal_test.dart` (total 169 tes).
+  - `.github/workflows/build-ios.yml` dirapikan menjadi `Penny-v2.0.0-iOS.ipa`
+    (Release `v2.0.0`) dan membuang job `build-ios-webapp` lama.
+
 - 2026-12-12 — **Halaman Dukung developer dari avatar profil Beranda.**
   Menambahkan `SupportDeveloperScreen` (`features/beranda/support_developer_screen.dart`),
   dibuka dengan mengetuk `AvatarAnonim` di kanan atas Beranda. Menampilkan

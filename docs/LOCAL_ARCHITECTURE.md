@@ -88,6 +88,12 @@ Tanpa logo dipakai ikon Iconsax kategori (`ikonKategori` di `kategori.dart`), de
 ### `app_meta`
 Penanda internal, mis. `seeded`.
 
+**Data awal instalasi baru (`seedContoh: false`, bawaan rilis):** 4 dompet inti
+(`Rekening Utama`, `Dompet QRIS`, `E-Wallet`, `Tunai`) dimulai dari **saldo
+Rp 0**, target anggaran siklus **Rp 0**, dan **0 transaksi** (tanpa data uang
+atau riwayat palsu). Hanya 6 kategori bawaan dan 4 preset pintasan yang diisi
+otomatis. Pengujian memakai `seedContoh: true` lewat `test/_bantu.dart`.
+
 **Indeks:** `idx_tx_waktu(created_at)`, `idx_tx_tipe(tipe)`.
 
 ## 3. Logika inti: Jatah Aman Hari Ini
