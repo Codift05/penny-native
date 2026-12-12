@@ -12,6 +12,7 @@ import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/tumpukan_dompet.dart';
 import '../../core/widgets/pressable.dart';
 import '../analitik/analitik_screen.dart';
+import '../dompet/anggaran_sheet.dart';
 import '../dompet/dompet_screen.dart';
 import '../quick_add/quick_add_sheet.dart';
 import '../transaksi/transaksi_screen.dart';
@@ -376,38 +377,47 @@ class _BerandaScreenState extends State<BerandaScreen> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                lewat ? 'Lewat jatah hari ini' : 'Sisa jatah hari ini',
-                style: const TextStyle(
-                  color: AppColors.onForest,
-                  fontSize: 12.5,
-                ),
-              ),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  rupiah(r.sisaHariIni.abs()),
-                  // w500, bukan w600: pada 38 px w600 terasa terlalu tebal
-                  // (permintaan user).
-                  style: numStyle(
-                    size: 38,
-                    weight: FontWeight.w500,
-                    color: lewat ? AppColors.loss : Colors.white,
+          child: Pressable(
+            semanticLabel: 'Atur target anggaran',
+            onTap: () => AnggaranSheet.buka(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lewat ? 'Lewat jatah hari ini' : 'Sisa jatah hari ini',
+                  style: const TextStyle(
+                    color: AppColors.onForest,
+                    fontSize: 12.5,
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'dari ${rupiah(r.jatahHarian, ringkas: true)} · '
-                '${r.sisaHariSiklus} hari lagi',
-                style: const TextStyle(color: AppColors.onForest, fontSize: 12),
-              ),
-            ],
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    rupiah(r.sisaHariIni.abs()),
+                    // w500, bukan w600: pada 38 px w600 terasa terlalu tebal
+                    // (permintaan user).
+                    style: numStyle(
+                      size: 38,
+                      weight: FontWeight.w500,
+                      color: lewat ? AppColors.loss : Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  r.targetAnggaran <= 0
+                      ? 'Ketuk untuk atur anggaran'
+                      : 'dari ${rupiah(r.jatahHarian, ringkas: true)} · '
+                            '${r.sisaHariSiklus} hari lagi',
+                  style: const TextStyle(
+                    color: AppColors.onForest,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 12),

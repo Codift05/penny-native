@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 
 import 'dart:io';
 
@@ -18,6 +17,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/tumpukan_dompet.dart';
 import '../../core/storage/master_repository.dart';
 import '../../core/util/kategori.dart';
+import 'anggaran_sheet.dart';
 import 'atur_sheet.dart';
 import 'preset_sheet.dart';
 
@@ -66,114 +66,8 @@ class _DompetScreenState extends State<DompetScreen> {
     kategori: await MasterRepository.instance.kategori(),
   );
 
-  Future<void> _aturAnggaran(Map<String, Object?>? siklus) async {
-    final target = TextEditingController(
-      text: formatRibuan((siklus?['target'] as num?)?.toInt() ?? 0),
-    );
-    final tanggal = TextEditingController(
-      text: '${(siklus?['tanggal_mulai'] as num?)?.toInt() ?? 1}',
-    );
-    final simpan = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Target anggaran', style: numStyle(size: 16)),
-                const SizedBox(height: 6),
-                const Text(
-                  'Jatah harian dihitung dari target ini dibagi sisa hari siklus.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
-                ),
-                const SizedBox(height: 16),
-                _isian('Target per siklus (Rp)', target, ribuan: true),
-                const SizedBox(height: 12),
-                _isian('Siklus dimulai tanggal (1-28)', tanggal),
-                const SizedBox(height: 18),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.lime,
-                    foregroundColor: AppColors.ink,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text(
-                    'Simpan',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    if (simpan == true) {
-      final t = parseRupiah(target.text);
-      final tgl = (int.tryParse(tanggal.text.trim()) ?? 1).clamp(1, 28);
-      final kini = DateTime.now();
-      await _db.db.insert('budget_cycles', {
-        'id': siklus?['id'] ?? 'cycle-aktif',
-        'target': t,
-        'tanggal_mulai': tgl,
-        'mulai_pada': PennyEngine.awalSiklus(kini, tgl).toIso8601String(),
-        'aktif': 1,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-      _db.notifyChanged();
-    }
-    target.dispose();
-    tanggal.dispose();
-  }
-
-  static Widget _isian(
-    String label,
-    TextEditingController c, {
-    bool ribuan = false,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
-      ),
-      const SizedBox(height: 6),
-      TextField(
-        controller: c,
-        keyboardType: TextInputType.number,
-        inputFormatters: ribuan
-            ? const [RupiahInputFormatter()]
-            : [FilteringTextInputFormatter.digitsOnly],
-        style: const TextStyle(color: AppColors.ink, fontSize: 15),
-        decoration: InputDecoration(
-          isDense: true,
-          filled: true,
-          fillColor: AppColors.surfaceAlt,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 13,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadii.input),
-            borderSide: BorderSide.none,
-          ),
-        ),
-      ),
-    ],
-  );
+  Future<void> _aturAnggaran(Map<String, Object?>? siklus) =>
+      AnggaranSheet.buka(context, siklus: siklus);
 
   Widget _barisAkun(Map<String, Object?> a) => Pressable(
     semanticLabel: 'Ubah dompet ${a['nama']}',

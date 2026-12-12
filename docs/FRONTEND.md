@@ -234,6 +234,15 @@ terasa.
 
 ## Changelog
 
+- 2026-12-12 — **Ketuk Sisa jatah hari ini di Beranda untuk langsung atur anggaran.**
+  - Mengekstrak `AnggaranSheet` (`features/dompet/anggaran_sheet.dart`) yang
+    dipakai bersama oleh Beranda dan Dompet & atur, dilengkapi pratinjau
+    langsung perkiraan jatah harian (`Perkiraan jatah: Rp X / hari (N hari
+    tersisa)`).
+  - Blok **Sisa jatah hari ini** di `BerandaScreen` kini bisa diketuk langsung
+    untuk membuka `AnggaranSheet`, dan menampilkan `"Ketuk untuk atur anggaran"`
+    saat target masih Rp 0. Tes baru di `test/layar_test.dart` (total 171 tes).
+
 - 2026-12-12 — **Tiga ubin pintasan Beranda dikunci di atas saat digulir.**
   `BerandaScreen`: tiga ubin pintasan (Transaksi, Analitik, Dompet) dipindahkan
   keluar dari `ListView` ke atas `Column` lembar abu, sehingga saat menggulir

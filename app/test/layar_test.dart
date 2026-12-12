@@ -7,6 +7,7 @@ import 'package:penny/core/widgets/pressable.dart';
 import 'package:penny/features/analitik/analitik_screen.dart';
 import 'package:penny/features/beranda/beranda_screen.dart';
 import 'package:penny/features/beranda/support_developer_screen.dart';
+import 'package:penny/features/dompet/anggaran_sheet.dart';
 import 'package:penny/features/dompet/atur_sheet.dart';
 import 'package:penny/features/dompet/dompet_screen.dart';
 import 'package:penny/features/dompet/preset_sheet.dart';
@@ -50,6 +51,15 @@ void main() {
       await buka(t, const BerandaScreen());
       await ketuk(t, find.text('Catat'));
       expect(find.byType(QuickAddSheet), findsOneWidget);
+    });
+
+    testWidgets('ketuk Sisa jatah hari ini membuka lembar Target anggaran', (
+      t,
+    ) async {
+      await buka(t, const BerandaScreen());
+      await ketuk(t, find.bySemanticsLabel(RegExp('^Atur target anggaran')));
+      expect(find.byType(AnggaranSheet), findsOneWidget);
+      expect(find.textContaining('Perkiraan jatah:'), findsOneWidget);
     });
 
     testWidgets('avatar profil membuka halaman Dukung developer', (t) async {
