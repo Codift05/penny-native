@@ -5,20 +5,27 @@
 # Penny
 
 **Pencatat keuangan pribadi 100% lokal untuk Android & iOS.**
-Tanpa server, tanpa akun, tanpa biaya hosting — semua angka dihitung langsung dari SQLite di perangkat.
+Tanpa server, tanpa akun, tanpa biaya langganan — semua data dan perhitungan berjalan langsung di SQLite perangkatmu.
 
 <p>
   <img src="https://img.shields.io/badge/Flutter-Material%203-243731?style=flat-square&logo=flutter&logoColor=D3F85A" alt="Flutter" />
   <img src="https://img.shields.io/badge/Storage-SQLite%20Offline-27594E?style=flat-square&logo=sqlite&logoColor=D3F85A" alt="SQLite Offline" />
+  <img src="https://img.shields.io/badge/Merchants-88%2B%20Logo-243731?style=flat-square&labelColor=141414&color=D3F85A" alt="88+ Merchant Logos" />
   <img src="https://img.shields.io/badge/Tests-169%20Passing-17A55B?style=flat-square" alt="169 Tests Passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D3F85A?style=flat-square&labelColor=141414" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="https://github.com/Codift05/penny-native/releases/tag/v2.0.0">Unduh Rilis v2.0.0 (iOS IPA)</a> ·
+  <a href="https://saweria.co/mippp">Dukung via Saweria</a> ·
+  <a href="https://ko-fi.com/mipmipp">Traktir di Ko-fi</a>
 </p>
 
 </div>
 
 ---
 
-## Tampilan
+## Tampilan Aplikasi
 
 <div align="center">
 <table>
@@ -41,40 +48,75 @@ Tanpa server, tanpa akun, tanpa biaya hosting — semua angka dihitung langsung 
 
 ---
 
-## Konsep Inti: Jatah Aman Hari Ini
+## Mengapa Penny?
 
-Dibuat untuk satu masalah yang nyata: uang habis pelan-pelan lewat QRIS tanpa terasa. Penny menjawabnya dengan satu angka di layar depan — **Jatah Aman Hari Ini**.
+Penny dibuat untuk satu masalah sehari-hari yang nyata: uang habis pelan-pelan lewat QRIS tanpa terasa. Alih-alih grafik rumit, Penny menjawabnya dengan satu angka jujur di layar depan — **Jatah Aman Hari Ini**.
 
 ```text
 jatah harian = sisa anggaran siklus (sebelum belanja hari ini) ÷ sisa hari siklus
 ```
 
-Kalau kemarin boros, jatah hari ini otomatis mengecil. Kalau hemat, besok melonggar. Siklus anggaran mengikuti tanggal gajian (1–28), bukan selalu tanggal 1 kalender.
+- **Otomatis menyesuaikan:** boros kemarin membuat jatah hari ini mengecil; hemat hari ini membuat besok melonggar.
+- **Ikut tanggal gajian:** siklus anggaran bisa dimulai tanggal 1–28, bukan terpaku tanggal 1 kalender.
+- **Siap pakai bersih:** instalasi baru dimulai dari **Rp 0** tanpa saldo atau transaksi palsu.
+
+---
 
 ## Fitur Utama
 
-- **Beranda** — Sisa Jatah Aman Hari Ini, tombol kilat **Catat**, tumpukan kartu dompet yang bisa digeser, transaksi hari ini, dan pil pengeluaran rutin satu ketuk.
-- **Catat Kilat (< 5 detik)** — Mode **Keluar / Masuk**, numpad sendiri (tanpa keyboard sistem), preset satu ketuk, metode default QRIS, dan penanda Kebutuhan / Keinginan.
-- **Transaksi** — Riwayat per tanggal dengan pagination keyset (40 baris per halaman), pencarian SQL real-time, lembar saring kategori & QRIS, serta ubah/hapus transaksi yang otomatis mengoreksi saldo dompet.
-- **Analitik** — Grafik pengeluaran 7 hari vs 7 hari sebelumnya, persentase pengeluaran lewat QRIS, porsi keinginan, dan kategori teratas.
-- **Dompet & Atur** — Kelola dompet, kategori, target anggaran & tanggal mulai siklus, preset dengan **88+ logo merchant Indonesia**, serta **Export PDF/CSV** dan **Cadangkan / Pulihkan JSON**.
+- **Beranda Minimalis** — Sisa Jatah Aman Hari Ini, tombol cepat **Catat**, tumpukan kartu dompet yang bisa digeser, transaksi hari ini, dan pil pengeluaran rutin satu ketuk.
+- **Catat Kilat Lengkap (< 5 detik)** — Mode **Keluar / Masuk**, numpad sendiri (format titik ribuan otomatis `100.000`), kolom merchant + pemilih **kisi 4 kolom 88+ logo merchant**, kategori dari database, toggle **Kebutuhan / Keinginan**, serta pilihan **Dompet & Metode** yang tersinkron 2 arah (termasuk dompet tambahan buatan sendiri).
+- **Riwayat Transaksi Cepat** — Dikelompokkan per tanggal dengan pagination keyset (40 baris/halaman), pencarian SQL real-time, lembar saring kategori & QRIS, serta ubah/hapus transaksi yang otomatis mengoreksi saldo dompet terkait.
+- **Analitik Kebiasaan** — Grafik pengeluaran 7 hari vs 7 hari sebelumnya, persentase transaksi lewat QRIS, porsi pengeluaran Keinginan, dan peringkat kategori teratas.
+- **Dompet, Kategori, Preset, & Data** — Tambah/ubah/hapus dompet, kategori, preset, target anggaran, **Export PDF & CSV**, serta **Cadangkan & Pulihkan JSON** langsung di perangkat.
+
+---
+
+## 88+ Logo Merchant Indonesia Siap Pakai
+
+Penny membundel **88 logo merchant populer** langsung di dalam aplikasi (100% offline, tanpa unduh gambar dari internet) yang bisa dipilih lewat kisi 4 kolom + kolom pencarian di lembar **Catat**, **Ubah Transaksi**, dan **Preset**:
+
+| Kategori | Contoh Merchant Terbundel |
+|---|---|
+| **Minimarket & Retail** | Indomaret, Alfamart, Alfamidi, Lawson, FamilyMart, Circle K, Hypermart, Transmart, IKEA, Uniqlo, Gramedia |
+| **Ojek & E-Commerce** | Gojek (GoFood/GoPay), Grab (GrabFood), Shopee (ShopeePay), Tokopedia, TikTok Shop, Lazada, Bukalapak |
+| **Kopi & F&B** | Kopi Kenangan, Fore Coffee, Janji Jiwa, Starbucks, Point Coffee, Mixue, J.CO, McDonald's, KFC, Subway, Yoshinoya |
+| **Bank & E-Wallet** | BCA, Bank Mandiri, BRI, BNI, BSI, CIMB Niaga, Bank Jago, SeaBank, OVO, LinkAja |
+| **Tagihan, Pulsa & BBM** | PLN (Token/Listrik), Pertamina, Shell, Telkomsel, Indosat, XL, AXIS, Smartfren, IndiHome, Biznet |
+| **Transportasi & Travel** | MRT Jakarta, Traveloka, tiket.com, AirAsia, Lion Air, Airbnb |
+| **Langganan & Hiburan** | Netflix, Spotify, YouTube, Apple/iCloud, Google Play, Prime Video, Vidio, Cinema XXI, CGV, ChatGPT, Claude, Canva, Steam, PlayStation |
+
+> Pencocokan nama merchant dilakukan secara ketat per kata utuh sehingga kata sehari-hari (seperti *"Ayam Jago"* atau *"Shella Bakery"*) tidak pernah salah ditebak menjadi merek. Merchant tanpa logo otomatis memakai ikon kategori yang seragam.
+
+---
 
 ## Performa & Pengujian
 
-Diuji pada **20.000 transaksi** (setara ~5 tahun pemakaian berat) dengan indeks SQLite dan pagination keyset:
+Seluruh query berjalan di isolate SQLite dengan indeks terverifikasi (`EXPLAIN QUERY PLAN`, tanpa `TEMP B-TREE`) dan diuji pada **20.000 transaksi** (setara ~5 tahun pemakaian berat):
 
 | Aksi | Waktu rata-rata | Batas tes |
 |---|---:|---:|
-| Halaman pertama Transaksi | `0,8 ms` | `< 40 ms` |
+| Halaman pertama Transaksi (40 baris) | `0,8 ms` | `< 40 ms` |
 | Halaman ke-475 (setelah baris 19.000) | `1,7 ms` | `< 40 ms` |
 | Saring kategori + QRIS | `0,5 ms` | `< 40 ms` |
 | Cari teks di SQL | `1,0 ms` | `< 150 ms` |
 | Ringkasan Beranda | `5,2 ms` | `< 60 ms` |
 | Semua metrik Analitik | `11,4 ms` | `< 100 ms` |
 
-Total saat ini: **169/169 tes lulus** (`flutter analyze` bersih). Rincian lengkap ada di [`docs/TESTING.md`](docs/TESTING.md).
+Status pengujian saat ini: **169/169 tes lulus** (`flutter analyze` bersih). Rincian seluruh berkas tes ada di [`docs/TESTING.md`](docs/TESTING.md).
 
-## Menjalankan
+---
+
+## Instalasi & Menjalankan
+
+### Pasang di iPhone (dari rilis `.ipa`)
+Unduh `Penny-v2.0.0-iOS.ipa` dari halaman [Releases](https://github.com/Codift05/penny-native/releases/tag/v2.0.0), lalu pasang ke iPhone via [`xtool`](https://github.com/xtool-org/xtool) (Linux/macOS) atau AltStore/SideStore:
+
+```bash
+xtool install Penny-v2.0.0-iOS.ipa
+```
+
+### Jalankan dari Source (Android / iOS / Linux Desktop)
 
 ```bash
 cd app
@@ -83,24 +125,43 @@ flutter run -d emulator-5554     # Android / iOS
 flutter run -d linux             # pratinjau desktop dalam bingkai iPhone 13 (F12 = foto layar)
 ```
 
-Menjalankan seluruh tes (tanpa perangkat, tanpa jaringan):
+Menjalankan seluruh suite pengujian (tanpa perangkat, tanpa jaringan):
 
 ```bash
 cd app && XDG_CONFIG_HOME=/tmp flutter test --no-pub
 ```
 
-> Web tidak didukung karena seluruh data tersimpan di SQLite perangkat.
+> Target web tidak didukung karena seluruh data tersimpan di SQLite perangkat.
 
-## Dokumentasi
+---
+
+## Dokumentasi Teknis
 
 - [`docs/LOCAL_ARCHITECTURE.md`](docs/LOCAL_ARCHITECTURE.md) — skema SQLite v4, rumus Jatah Aman, export & cadangan
-- [`docs/FRONTEND.md`](docs/FRONTEND.md) — peta layar, desain komponen, status fitur, dan changelog
+- [`docs/FRONTEND.md`](docs/FRONTEND.md) — peta layar, komponen UI, status fitur, dan changelog
 - [`docs/TESTING.md`](docs/TESTING.md) — daftar 22 berkas tes (169 tes) dan hasil benchmark
-- [`AGENTS.md`](AGENTS.md) — aturan dan konvensi repo untuk AI
+- [`AGENTS.md`](AGENTS.md) — panduan dan konvensi repositori
+
+---
 
 ## Privasi
 
-Tidak ada data yang meninggalkan perangkat. Tidak ada analitik, tidak ada telemetri, tidak ada permintaan jaringan saat runtime — seluruh font dan aset dibundel lokal di dalam aplikasi. Berkas export dan cadangan hanya tersimpan di perangkat sampai kamu sendiri membagikannya.
+Tidak ada data keuangan yang meninggalkan perangkat. Tidak ada akun, tidak ada server, tidak ada analitik, dan tidak ada telemetri — seluruh font dan 88+ logo merchant dibundel lokal di dalam aplikasi. Koneksi internet hanya digunakan bila kamu sendiri mengetuk tautan eksternal di halaman **Dukung developer**.
+
+---
+
+## Dukung Pengembangan
+
+Penny dikembangkan dan dibagikan gratis secara terbuka oleh [@Codift05](https://github.com/Codift05). Jika Penny membantumu mengatur keuangan harian, kamu bisa mendukung pengembangan lanjutan melalui:
+
+<p>
+  <a href="https://saweria.co/mippp"><img src="https://img.shields.io/badge/Saweria-Dukung%20di%20Saweria-FAAD14?style=for-the-badge&labelColor=141414" alt="Dukung di Saweria" /></a>
+  <a href="https://ko-fi.com/mipmipp"><img src="https://img.shields.io/badge/Ko--fi-Traktir%20Kopi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white&labelColor=141414" alt="Traktir Kopi di Ko-fi" /></a>
+</p>
+
+Atau cukup beri **Star ⭐** di repositori ini dan kirim masukan lewat [Issues](https://github.com/Codift05/penny-native/issues).
+
+---
 
 ## Lisensi
 
