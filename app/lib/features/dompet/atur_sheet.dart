@@ -5,6 +5,7 @@ import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
+import '../../core/util/rupiah.dart';
 import '../../core/widgets/pressable.dart';
 
 /// Lembar tambah/ubah/hapus dompet.
@@ -30,7 +31,9 @@ class _DompetSheetState extends State<DompetSheet> {
     text: widget.dompet?['nama'] as String? ?? '',
   );
   late final _saldo = TextEditingController(
-    text: '${(widget.dompet?['saldo'] as num?)?.toInt() ?? ''}',
+    text: widget.dompet == null
+        ? ''
+        : formatRibuan((widget.dompet!['saldo'] as num?)?.toInt() ?? 0),
   );
   late String _jenis = widget.dompet?['jenis'] as String? ?? 'bank';
   bool _yakinHapus = false;
@@ -49,7 +52,7 @@ class _DompetSheetState extends State<DompetSheet> {
 
   Future<void> _simpan() async {
     if (!_bisaSimpan) return;
-    final saldo = int.tryParse(_saldo.text.trim()) ?? 0;
+    final saldo = parseRupiah(_saldo.text);
     final repo = MasterRepository.instance;
     if (_baru) {
       await repo.tambahDompet(_nama.text, _jenis, saldo);
@@ -357,7 +360,7 @@ Widget _isian(
       controller: c,
       onChanged: onChanged,
       keyboardType: angka ? TextInputType.number : TextInputType.text,
-      inputFormatters: angka ? [FilteringTextInputFormatter.digitsOnly] : null,
+      inputFormatters: angka ? const [RupiahInputFormatter()] : null,
       style: const TextStyle(color: AppColors.ink, fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,

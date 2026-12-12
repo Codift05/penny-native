@@ -68,7 +68,7 @@ class _DompetScreenState extends State<DompetScreen> {
 
   Future<void> _aturAnggaran(Map<String, Object?>? siklus) async {
     final target = TextEditingController(
-      text: '${(siklus?['target'] as num?)?.toInt() ?? 0}',
+      text: formatRibuan((siklus?['target'] as num?)?.toInt() ?? 0),
     );
     final tanggal = TextEditingController(
       text: '${(siklus?['tanggal_mulai'] as num?)?.toInt() ?? 1}',
@@ -96,7 +96,7 @@ class _DompetScreenState extends State<DompetScreen> {
                   style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                 ),
                 const SizedBox(height: 16),
-                _isian('Target per siklus (Rp)', target),
+                _isian('Target per siklus (Rp)', target, ribuan: true),
                 const SizedBox(height: 12),
                 _isian('Siklus dimulai tanggal (1-28)', tanggal),
                 const SizedBox(height: 18),
@@ -123,7 +123,7 @@ class _DompetScreenState extends State<DompetScreen> {
     );
 
     if (simpan == true) {
-      final t = int.tryParse(target.text.trim()) ?? 0;
+      final t = parseRupiah(target.text);
       final tgl = (int.tryParse(tanggal.text.trim()) ?? 1).clamp(1, 28);
       final kini = DateTime.now();
       await _db.db.insert('budget_cycles', {
@@ -139,7 +139,11 @@ class _DompetScreenState extends State<DompetScreen> {
     tanggal.dispose();
   }
 
-  static Widget _isian(String label, TextEditingController c) => Column(
+  static Widget _isian(
+    String label,
+    TextEditingController c, {
+    bool ribuan = false,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -150,6 +154,9 @@ class _DompetScreenState extends State<DompetScreen> {
       TextField(
         controller: c,
         keyboardType: TextInputType.number,
+        inputFormatters: ribuan
+            ? const [RupiahInputFormatter()]
+            : [FilteringTextInputFormatter.digitsOnly],
         style: const TextStyle(color: AppColors.ink, fontSize: 15),
         decoration: InputDecoration(
           isDense: true,
