@@ -6,6 +6,7 @@ import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
+import '../../core/util/merchant_logo.dart';
 import '../../core/util/rupiah.dart';
 import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/pressable.dart';
@@ -77,7 +78,6 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   late String? _pilih = widget.kategoriAwal;
   late String _metode = widget.metodeAwal ?? 'qris';
   late String _accountId = PennyDatabase.akunUntuk(_metode);
-  bool _dompetDipilihManual = false;
   late bool _want = widget.wantAwal ?? false;
   bool _menyimpan = false;
   bool _masuk = false;
@@ -120,27 +120,52 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     setState(() {
       _masuk = masuk;
       _metode = masuk ? 'transfer' : (widget.metodeAwal ?? 'qris');
-      if (!_dompetDipilihManual) {
-        _accountId = PennyDatabase.akunUntuk(_metode);
-      }
+      _accountId = PennyDatabase.akunUntuk(_metode);
     });
   }
 
+  /// Memilih metode selalu menyelaraskan dompet bawaannya supaya metode dan
+  /// dompet tidak pernah bertabrakan (mis. Tunai tapi dompet E-Wallet).
   void _pilihMetode(String m) {
     HapticFeedback.selectionClick();
     setState(() {
       _metode = m;
-      if (!_dompetDipilihManual) {
-        _accountId = PennyDatabase.akunUntuk(m);
-      }
+      _accountId = PennyDatabase.akunUntuk(m);
     });
   }
 
-  void _pilihDompet(String id) {
+  /// Memilih dompet (termasuk dompet tambahan seperti Dana) sekaligus
+  /// menyelaraskan metode bayar sesuai jenis dompetnya.
+  void _pilihDompet(Map<String, Object?> d) {
     HapticFeedback.selectionClick();
+    final id = d['id'] as String? ?? '';
+    final jenis = d['jenis'] as String? ?? '';
     setState(() {
       _accountId = id;
-      _dompetDipilihManual = true;
+      _metode = switch (id) {
+        'acc-qris' => 'qris',
+        'acc-bank' => 'transfer',
+        'acc-ewallet' => 'ewallet',
+        'acc-tunai' => 'tunai',
+        _ => switch (jenis) {
+          'bank' => 'transfer',
+          'ewallet' => 'ewallet',
+          _ => 'tunai',
+        },
+      };
+    });
+  }
+
+  void _pilihLogoMerchant(LogoMerchant logo) {
+    HapticFeedback.selectionClick();
+    final terpilih = cariLogoMerchant(_merchant.text)?.id == logo.id;
+    setState(() {
+      if (terpilih) {
+        _merchant.clear();
+      } else {
+        _merchant.text = logo.nama;
+        _merchant.selection = TextSelection.collapsed(offset: logo.nama.length);
+      }
     });
   }
 
@@ -214,9 +239,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              _kolomMerchant(),
               const SizedBox(height: 10),
+              _kolomMerchant(),
+              if (!_masuk) ...[
+                const SizedBox(height: 8),
+                _barisLogoMerchant(),
+              ],
+              const SizedBox(height: 8),
               // Pemasukan tidak butuh kategori belanja; tingginya dijaga supaya
               // numpad tidak melompat saat sakelar diganti.
               Visibility(
@@ -322,6 +351,77 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       ),
     ),
   );
+
+  /// Pilihan cepat 88 logo merchant (tersaring oleh teks di kolom merchant).
+  /// Terpilih selalu di depan; ketuk untuk mengisi, ketuk lagi untuk melepas.
+  Widget _barisLogoMerchant() {
+    final terpilih = cariLogoMerchant(_merchant.text);
+    final daftar = saringLogoMerchant(_merchant.text);
+    if (terpilih != null) {
+      daftar
+        ..removeWhere((l) => l.id == terpilih.id)
+        ..insert(0, terpilih);
+    }
+    final piksel = (22 * MediaQuery.devicePixelRatioOf(context)).round();
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: daftar.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final l = daftar[i];
+          final aktif = terpilih?.id == l.id;
+          return Pressable(
+            semanticLabel: 'Merchant ${l.nama}',
+            onTap: () => _pilihLogoMerchant(l),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: kEaseOut,
+              padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: aktif ? AppColors.ink : AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.line, width: 0.8),
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        l.aset,
+                        fit: BoxFit.cover,
+                        cacheWidth: piksel,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.nama,
+                    style: TextStyle(
+                      color: aktif ? Colors.white : AppColors.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _barisKategori() => SizedBox(
     height: 36,
@@ -444,7 +544,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         final aktif = _accountId == id;
         return Pressable(
           semanticLabel: 'Dompet $nama',
-          onTap: () => _pilihDompet(id),
+          onTap: () => _pilihDompet(d),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             curve: kEaseOut,

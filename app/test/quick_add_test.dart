@@ -174,4 +174,29 @@ void main() {
     expect(r['metode'], 'ewallet');
     expect(r['is_want'], 1);
   });
+
+  testWidgets('ketuk logo merchant mengisi merchant; metode dan dompet sinkron', (
+    t,
+  ) async {
+    await pasang(t, const QuickAddSheet(nominalAwal: 15000));
+    // Ketuk pil logo Indomaret langsung mengisi kolom merchant.
+    await t.tap(find.text('Indomaret'));
+    await t.pump();
+    expect(find.widgetWithText(TextField, 'Indomaret'), findsOneWidget);
+
+    // Pilih dompet Rekening Utama -> metode ikut Transfer; lalu pilih Tunai ->
+    // dompet ikut acc-tunai (tidak pernah bertabrakan).
+    await t.tap(find.text('Rekening Utama'));
+    await t.pump();
+    await t.tap(find.text('Tunai').first);
+    await t.pump();
+
+    await t.tap(find.text('Simpan'));
+    await segarkan(t);
+
+    final r = (await t.runAsync(() => dbx.db.query('transactions')))!.single;
+    expect(r['merchant'], 'Indomaret');
+    expect(r['metode'], 'tunai');
+    expect(r['account_id'], 'acc-tunai');
+  });
 }

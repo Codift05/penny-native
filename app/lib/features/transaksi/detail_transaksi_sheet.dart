@@ -5,6 +5,7 @@ import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
+import '../../core/util/merchant_logo.dart';
 import '../../core/util/rupiah.dart';
 import '../../core/widgets/pressable.dart';
 
@@ -43,7 +44,6 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
   late String _metode = widget.t['metode'] as String? ?? 'qris';
   late String _accountId =
       (widget.t['account_id'] as String?) ?? PennyDatabase.akunUntuk(_metode);
-  bool _dompetDipilihManual = false;
   late bool _want = ((widget.t['is_want'] as num?)?.toInt() ?? 0) == 1;
   List<Kategori> _daftarKategori = const [];
   List<Map<String, Object?>> _daftarDompet = const [];
@@ -192,7 +192,11 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
               const SizedBox(height: 16),
               _isian('Nominal (Rp)', _nominal, angka: true),
               const SizedBox(height: 12),
-              _isian('Merchant', _merchant),
+              _isian('Merchant', _merchant, onChanged: (_) => setState(() {})),
+              if (!_masuk) ...[
+                const SizedBox(height: 8),
+                _barisLogoMerchant(),
+              ],
               if (!_masuk) ...[
                 const SizedBox(height: 16),
                 const Text(
@@ -268,9 +272,7 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                         child: Pressable(
                           onTap: () => setState(() {
                             _metode = m;
-                            if (!_dompetDipilihManual) {
-                              _accountId = PennyDatabase.akunUntuk(m);
-                            }
+                            _accountId = PennyDatabase.akunUntuk(m);
                           }),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
@@ -337,8 +339,20 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                     for (final d in _daftarDompet)
                       Pressable(
                         onTap: () => setState(() {
-                          _accountId = d['id'] as String? ?? _accountId;
-                          _dompetDipilihManual = true;
+                          final id = d['id'] as String? ?? _accountId;
+                          final jenis = d['jenis'] as String? ?? '';
+                          _accountId = id;
+                          _metode = switch (id) {
+                            'acc-qris' => 'qris',
+                            'acc-bank' => 'transfer',
+                            'acc-ewallet' => 'ewallet',
+                            'acc-tunai' => 'tunai',
+                            _ => switch (jenis) {
+                              'bank' => 'transfer',
+                              'ewallet' => 'ewallet',
+                              _ => 'tunai',
+                            },
+                          };
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -395,10 +409,86 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
     );
   }
 
+  Widget _barisLogoMerchant() {
+    final terpilih = cariLogoMerchant(_merchant.text);
+    final daftar = saringLogoMerchant(_merchant.text);
+    if (terpilih != null) {
+      daftar
+        ..removeWhere((l) => l.id == terpilih.id)
+        ..insert(0, terpilih);
+    }
+    final piksel = (22 * MediaQuery.devicePixelRatioOf(context)).round();
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: daftar.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final l = daftar[i];
+          final aktif = terpilih?.id == l.id;
+          return Pressable(
+            semanticLabel: 'Merchant ${l.nama}',
+            onTap: () => setState(() {
+              if (aktif) {
+                _merchant.clear();
+              } else {
+                _merchant.text = l.nama;
+                _merchant.selection = TextSelection.collapsed(
+                  offset: l.nama.length,
+                );
+              }
+            }),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: aktif ? AppColors.ink : AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.line, width: 0.8),
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        l.aset,
+                        fit: BoxFit.cover,
+                        cacheWidth: piksel,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.nama,
+                    style: TextStyle(
+                      color: aktif ? Colors.white : AppColors.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   static Widget _isian(
     String label,
     TextEditingController c, {
     bool angka = false,
+    ValueChanged<String>? onChanged,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -409,6 +499,7 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
       const SizedBox(height: 6),
       TextField(
         controller: c,
+        onChanged: onChanged,
         keyboardType: angka ? TextInputType.number : TextInputType.text,
         inputFormatters: angka ? const [RupiahInputFormatter()] : null,
         style: const TextStyle(color: AppColors.ink, fontSize: 15),
