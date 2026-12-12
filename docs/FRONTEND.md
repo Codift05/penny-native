@@ -83,12 +83,16 @@ Kapsul **Keluar / Masuk** di atas nominal (format titik ribuan otomatis, mis.
 `Rp 100.000`): Masuk mencatat pemasukan (nominal hijau bertanda +, baris
 kategori disembunyikan tapi tingginya dijaga supaya numpad tidak melompat).
 Dilengkapi opsi langsung tanpa harus membuat preset lebih dulu:
-- **Merchant / keterangan** (opsional) dengan pratinjau logo/ikon live.
+- **Merchant / keterangan** (opsional) dengan pratinjau logo/ikon live +
+  **deretan pil 88 logo merchant** (tersaring saat mengetik; ketuk untuk
+  mengisi, ketuk lagi untuk melepas).
 - **Kategori** dari database (termasuk kategori buatan user).
 - **Metode bayar** (`QRIS` default untuk Keluar, `Transfer` untuk Masuk) +
   toggle **Kebutuhan / Keinginan**.
 - **Dompet** dari database (termasuk dompet tambahan buatan user seperti
-  `Dana`); otomatis mengikuti dompet inti metode kecuali dipilih manual.
+  `Dana`); **tersinkron dua arah dengan Metode** (pilih metode menyelaraskan
+  dompet, pilih dompet menyelaraskan metode sesuai jenisnya sehingga tidak
+  pernah bertabrakan).
 - **Numpad sendiri** (tanpa papan ketik sistem saat mengetik angka) dan pra-isi
   lengkap (`nominalAwal`, `merchantAwal`, `kategoriAwal`, `metodeAwal`,
   `wantAwal`, `sumber`) saat dibuka dari preset maupun OCR/notifikasi nanti.
@@ -230,6 +234,16 @@ terasa.
 - Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-12 — **Pemilih 88 logo merchant & sinkronisasi 2-arah Metode ↔ Dompet.**
+  - `QuickAddSheet` dan `DetailTransaksiSheet`: menambahkan baris pil 88 logo
+    merchant langsung di bawah kolom merchant (tersaring otomatis saat mengetik,
+    terpilih selalu di depan, ketuk untuk memilih/melepas).
+  - Sinkronisasi 2-arah antara Metode dan Dompet: memilih metode selalu
+    menyelaraskan dompet bawaannya, dan memilih dompet (termasuk dompet tambahan
+    seperti `Dana`) ikut menyelaraskan metode sesuai jenisnya sehingga tidak
+    pernah bertabrakan (mis. `Tunai` + `E-Wallet`).
+  - Tes baru di `test/quick_add_test.dart` (total 167 tes).
 
 - 2026-12-12 — **Lembar Catat & Detail Transaksi lengkap (merchant, metode, dompet tambahan, keinginan).**
   - `QuickAddSheet`: menambahkan kolom merchant/keterangan (opsional, dengan
