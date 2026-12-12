@@ -16,6 +16,7 @@ void main() {
     await PennyDatabase.instance.init(
       pathOverride: inMemoryDatabasePath,
       factoryOverride: databaseFactoryFfi,
+      seedContoh: true,
     );
   });
 

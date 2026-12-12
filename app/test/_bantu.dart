@@ -8,12 +8,13 @@ import 'package:penny/core/theme/app_theme.dart';
 
 /// Pembantu bersama untuk widget test yang menulis ke SQLite sungguhan
 /// (in-memory, lewat FFI).
-Future<void> siapkanDb() async {
+Future<void> siapkanDb({bool contoh = true}) async {
   sqfliteFfiInit();
   GoogleFonts.config.allowRuntimeFetching = false;
   await PennyDatabase.instance.init(
     pathOverride: inMemoryDatabasePath,
     factoryOverride: databaseFactoryFfi,
+    seedContoh: contoh,
   );
 }
 

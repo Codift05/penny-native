@@ -127,18 +127,16 @@ void main() {
     await pasang(t, const QuickAddSheet(nominalAwal: 35000));
     await t.enterText(find.byType(TextField), 'Indomaret');
     await t.pump();
-    await t.tap(find.text('E-Wallet').first);
-    await t.pump();
-    await t.ensureVisible(find.text('Kebutuhan'));
-    await t.pumpAndSettle();
     await t.tap(find.text('Kebutuhan'));
     await t.pump();
     expect(find.text('Keinginan'), findsOneWidget);
 
-    await t.drag(find.byType(ListView).last, const Offset(-300, 0));
+    // Buka lembar Dompet & metode lalu pilih dompet tambahan Dana.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet dan metode')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Dana'));
-    await t.pump();
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet Dana')));
+    await t.pumpAndSettle();
+    expect(find.text('Dana · E-Wallet'), findsOneWidget);
 
     await t.tap(find.text('Simpan'));
     await segarkan(t);
@@ -173,5 +171,35 @@ void main() {
     expect(r['kategori'], 'Kopi & Jajan');
     expect(r['metode'], 'ewallet');
     expect(r['is_want'], 1);
+  });
+
+  testWidgets('pilih logo merchant dari kisi 4 kolom dan sinkron metode-dompet', (
+    t,
+  ) async {
+    await pasang(t, const QuickAddSheet(nominalAwal: 15000));
+    // Ketuk Pilih -> buka kisi logo -> ketuk Indomaret.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih logo merchant')));
+    await t.pumpAndSettle();
+    expect(find.text('Pilih merchant'), findsOneWidget);
+    await t.tap(find.text('Indomaret'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Indomaret'), findsOneWidget);
+
+    // Buka lembar Dompet & metode -> pilih metode Tunai -> pilih dompet Tunai.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet dan metode')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tunai').first);
+    await t.pump();
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet Tunai')));
+    await t.pumpAndSettle();
+    expect(find.text('Tunai · Tunai'), findsOneWidget);
+
+    await t.tap(find.text('Simpan'));
+    await segarkan(t);
+
+    final r = (await t.runAsync(() => dbx.db.query('transactions')))!.single;
+    expect(r['merchant'], 'Indomaret');
+    expect(r['metode'], 'tunai');
+    expect(r['account_id'], 'acc-tunai');
   });
 }

@@ -10,7 +10,7 @@ Tanpa server, tanpa akun, tanpa biaya hosting — semua angka dihitung langsung 
 <p>
   <img src="https://img.shields.io/badge/Flutter-Material%203-243731?style=flat-square&logo=flutter&logoColor=D3F85A" alt="Flutter" />
   <img src="https://img.shields.io/badge/Storage-SQLite%20Offline-27594E?style=flat-square&logo=sqlite&logoColor=D3F85A" alt="SQLite Offline" />
-  <img src="https://img.shields.io/badge/Tests-166%20Passing-17A55B?style=flat-square" alt="166 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-169%20Passing-17A55B?style=flat-square" alt="169 Tests Passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D3F85A?style=flat-square&labelColor=141414" alt="MIT License" /></a>
 </p>
 
@@ -72,7 +72,7 @@ Diuji pada **20.000 transaksi** (setara ~5 tahun pemakaian berat) dengan indeks 
 | Ringkasan Beranda | `5,2 ms` | `< 60 ms` |
 | Semua metrik Analitik | `11,4 ms` | `< 100 ms` |
 
-Total saat ini: **166/166 tes lulus** (`flutter analyze` bersih). Rincian lengkap ada di [`docs/TESTING.md`](docs/TESTING.md).
+Total saat ini: **169/169 tes lulus** (`flutter analyze` bersih). Rincian lengkap ada di [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Menjalankan
 
@@ -95,7 +95,7 @@ cd app && XDG_CONFIG_HOME=/tmp flutter test --no-pub
 
 - [`docs/LOCAL_ARCHITECTURE.md`](docs/LOCAL_ARCHITECTURE.md) — skema SQLite v4, rumus Jatah Aman, export & cadangan
 - [`docs/FRONTEND.md`](docs/FRONTEND.md) — peta layar, desain komponen, status fitur, dan changelog
-- [`docs/TESTING.md`](docs/TESTING.md) — daftar 21 berkas tes (166 tes) dan hasil benchmark
+- [`docs/TESTING.md`](docs/TESTING.md) — daftar 22 berkas tes (169 tes) dan hasil benchmark
 - [`AGENTS.md`](AGENTS.md) — aturan dan konvensi repo untuk AI
 
 ## Privasi

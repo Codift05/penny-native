@@ -16,6 +16,7 @@ import '../dompet/dompet_screen.dart';
 import '../quick_add/quick_add_sheet.dart';
 import '../transaksi/transaksi_screen.dart';
 import '../transaksi/detail_transaksi_sheet.dart';
+import 'support_developer_screen.dart';
 
 /// Layar utama. Zona forest: tanggal, jatah rata kiri dengan tombol Catat,
 /// tumpukan dompet. Lembar abu: tiga pintasan, transaksi hari ini,
@@ -344,7 +345,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
             ],
           ),
         ),
-        const AvatarAnonim(ukuran: 38),
+        Pressable(
+          semanticLabel: 'Dukung developer',
+          onTap: () => _buka(const SupportDeveloperScreen()),
+          child: const AvatarAnonim(ukuran: 38),
+        ),
       ],
     );
   }

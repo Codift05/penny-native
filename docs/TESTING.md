@@ -16,7 +16,7 @@ Satu berkas saja: `XDG_CONFIG_HOME=/tmp flutter test --no-pub test/performa_test
 
 ## Hasil terakhir
 
-**12 Des 2026: 166 tes, 166 lulus, 0 gagal.** `flutter analyze` bersih.
+**12 Des 2026: 169 tes, 169 lulus, 0 gagal.** `flutter analyze` bersih.
 Dijalankan penuh beberapa kali berturut-turut (tidak ada tes yang kadang gagal).
 
 Perbarui baris ini setiap kali jumlah tes berubah.
@@ -33,12 +33,12 @@ Perbarui baris ini setiap kali jumlah tes berubah.
 | `performa_test.dart` | 10 | Laju respon dengan **20.000 transaksi**: halaman pertama/jauh, cari, menggulir sampai habis, angka Beranda dan Analitik, rencana query memakai indeks, plus cache `cariLogoMerchant` (10.000 panggilan < 25 ms) |
 | `transaksi_gulir_test.dart` | 8 | Layar Transaksi: hanya baris terlihat yang dibangun, muat halaman saat menggulir, cari transaksi lama, ketikan cepat, segar saat data berubah, judul tetap di atas, penggabungan hari terbelah di batas halaman tanpa judul ganda |
 | `transaksi_saring_test.dart` | 2 | Lembar Saring (pilih/lepas kategori), tanpa tanda minus |
-| `quick_add_test.dart` | 9 | Catat: numpad, Simpan nonaktif di Rp 0, simpan + saldo, **pemasukan**, ganti Keluar/Masuk, pilih kategori, batas 12 digit, opsi lengkap (merchant, metode, keinginan, dompet tambahan), pra-isi preset |
+| `quick_add_test.dart` | 10 | Catat: numpad, Simpan nonaktif di Rp 0, simpan + saldo, **pemasukan**, ganti Keluar/Masuk, pilih kategori, batas 12 digit, opsi lengkap (merchant, metode, keinginan, dompet tambahan), pra-isi preset, ketuk logo merchant & sinkronisasi 2-arah metode–dompet |
 | `detail_transaksi_test.dart` | 3 | Ubah nominal/merchant (saldo dikoreksi), nominal 0 ditolak, hapus dengan Batal/Hapus |
 | `preset_sheet_test.dart` | 2 | Buat preset, ubah, hapus dua ketukan |
 | `atur_sheet_test.dart` | 11 | Dompet: tambah, ubah, saldo hanya angka, dompet inti dan dompet berisi transaksi ditolak, hapus. Kategori: tambah, nama ganda/"Pemasukan" ditolak, ganti nama memindah transaksi, hapus memindah ke Lainnya |
 | `exporter_test.dart` | 4 | CSV (koma/kutip aman), PDF sah, cadangkan lalu pulihkan, tolak berkas asing |
-| `layar_test.dart` | 20 | Beranda, Analitik, Dompet & atur tampil (berisi dan kosong); setiap tombol membuka tujuan yang benar; anggaran tersimpan; tambah dompet menaikkan total; judul tetap di atas |
+| `layar_test.dart` | 21 | Beranda, Analitik, Dompet & atur, Dukung developer tampil; setiap tombol & avatar membuka tujuan yang benar; anggaran tersimpan; tambah dompet menaikkan total; judul tetap di atas |
 | `tumpukan_dompet_test.dart` | 17 | Geser kartu dompet: geser, lempar, tahanan ujung, ketuk, semantik, papan ketik, kurangi gerak, isolasi `RepaintBoundary` per kartu |
 | `bingkai_iphone_test.dart` | 8 | Bingkai Linux: warna bilah status; **foto layar** F12 (1170 x 2532), Shift+F12 (dengan bingkai), tombol kamera |
 | `merchant_logo_test.dart` | 10 | Pencocokan logo per kata utuh, kata sehari-hari tidak salah cocok, saring pemilih logo |
@@ -46,6 +46,7 @@ Perbarui baris ini setiap kali jumlah tes berubah.
 | `font_layar_test.dart` | 4 | Semua teks di empat layar memakai Poppins |
 | `font_bundle_test.dart` | 1 | Berkas font terbundel di aset |
 | `rupiah_input_test.dart` | 5 | `RupiahInputFormatter`, `formatRibuan`, `parseRupiah`, dan pembulatan setengah-ke-atas `rupiah(ringkas: true)` tanpa galat float |
+| `data_awal_test.dart` | 1 | Instalasi bersih produksi: semua dompet Rp 0, target anggaran Rp 0, 0 transaksi, 6 kategori bawaan |
 
 Pembantu bersama: `test/_bantu.dart` (`siapkanDb`, `pasang`, `segarkan`, `saldo`).
 

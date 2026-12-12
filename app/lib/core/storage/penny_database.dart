@@ -40,10 +40,13 @@ class PennyDatabase {
 
   void notifyChanged() => changeTick.value++;
 
-  /// [pathOverride] dan [factoryOverride] dipakai unit test (`sqflite_common_ffi`).
+  /// [pathOverride], [factoryOverride], dan [seedContoh] dipakai pengujian
+  /// (`sqflite_common_ffi`). Bawaan aplikasi produksi: `seedContoh = false`
+  /// (saldo Rp 0, anggaran Rp 0, 0 transaksi).
   Future<void> init({
     String? pathOverride,
     DatabaseFactory? factoryOverride,
+    bool seedContoh = false,
   }) async {
     if (_db != null) return;
     if (kIsWeb) {
@@ -60,7 +63,7 @@ class PennyDatabase {
       onCreate: (db, _) async => _createSchema(db),
       onUpgrade: _migrasi,
     );
-    await _seedIfEmpty();
+    await _seedIfEmpty(contoh: seedContoh);
   }
 
   Future<void> _createSchema(Database db) async {
@@ -312,9 +315,13 @@ class PennyDatabase {
 
   // ---------------------------------------------------------------- seed ---
 
-  /// Isi contoh secukupnya supaya layar tidak kosong saat pertama dibuka.
-  /// Ditandai di `app_meta` agar hanya terjadi sekali.
-  Future<void> _seedIfEmpty() async {
+  /// Inisialisasi data awal sekali saja (ditandai di `app_meta`).
+  ///
+  /// Bawaan rilis produksi ([contoh] = false): 4 dompet inti dimulai dari
+  /// **saldo Rp 0**, target anggaran **Rp 0**, dan **0 transaksi** — hanya
+  /// 6 kategori bawaan dan 4 preset pintasan. Pengujian memakai `contoh: true`
+  /// lewat `test/_bantu.dart`.
+  Future<void> _seedIfEmpty({bool contoh = false}) async {
     final sudah = await db.query(
       'app_meta',
       where: 'key = ?',
@@ -325,11 +332,11 @@ class PennyDatabase {
     final now = DateTime.now();
     final batch = db.batch();
 
-    for (final a in const [
-      ('acc-bank', 'Rekening Utama', 'bank', 4850000, 0, 1),
-      ('acc-qris', 'Dompet QRIS', 'ewallet', 320000, 1, 0),
-      ('acc-ewallet', 'E-Wallet', 'ewallet', 185000, 2, 0),
-      ('acc-tunai', 'Tunai', 'tunai', 95000, 3, 0),
+    for (final a in [
+      ('acc-bank', 'Rekening Utama', 'bank', contoh ? 4850000 : 0, 0, 1),
+      ('acc-qris', 'Dompet QRIS', 'ewallet', contoh ? 320000 : 0, 1, 0),
+      ('acc-ewallet', 'E-Wallet', 'ewallet', contoh ? 185000 : 0, 2, 0),
+      ('acc-tunai', 'Tunai', 'tunai', contoh ? 95000 : 0, 3, 0),
     ]) {
       batch.insert('accounts', {
         'id': a.$1,
@@ -343,7 +350,7 @@ class PennyDatabase {
 
     batch.insert('budget_cycles', {
       'id': 'cycle-aktif',
-      'target': 3000000,
+      'target': contoh ? 3000000 : 0,
       'tanggal_mulai': 1,
       'mulai_pada': DateTime(now.year, now.month, 1).toIso8601String(),
       'aktif': 1,
@@ -366,35 +373,37 @@ class PennyDatabase {
       });
     }
 
-    // Beberapa transaksi pada hari-hari terakhir supaya tren 7 hari terbaca.
-    const contoh = [
-      (0, 22000, 'Kopi & Jajan', 'qris', 1, 'Kopi Kenangan'),
-      (0, 28000, 'Makanan & Minuman', 'qris', 0, 'Warteg Bahari'),
-      (1, 150000, 'Belanja', 'ewallet', 1, 'Shopee'),
-      (1, 25000, 'Makanan & Minuman', 'qris', 0, 'Ayam Geprek'),
-      (2, 35000, 'Transportasi', 'ewallet', 0, 'Gojek'),
-      (3, 18000, 'Kopi & Jajan', 'qris', 1, 'Janji Jiwa'),
-      (3, 240000, 'Tagihan', 'transfer', 0, 'Listrik PLN'),
-      (4, 32000, 'Makanan & Minuman', 'qris', 0, 'Padang Sederhana'),
-      (5, 55000, 'Belanja', 'qris', 1, 'Indomaret'),
-      (6, 27000, 'Makanan & Minuman', 'qris', 0, 'Bakso Pak Jo'),
-    ];
-    for (var i = 0; i < contoh.length; i++) {
-      final c = contoh[i];
-      final waktu = now.subtract(Duration(days: c.$1, minutes: 37 * i));
-      batch.insert('transactions', {
-        'id': 'tx-seed-$i',
-        'nominal': c.$2,
-        'tipe': 'expense',
-        'kategori': c.$3,
-        'metode': c.$4,
-        'account_id': c.$4 == 'tunai' ? 'acc-tunai' : 'acc-qris',
-        'is_want': c.$5,
-        'catatan': '',
-        'merchant': c.$6,
-        'sumber': 'manual',
-        'created_at': waktu.toIso8601String(),
-      });
+    if (contoh) {
+      // Beberapa transaksi contoh khusus pengujian agar tren 7 hari terbaca.
+      const transaksiContoh = [
+        (0, 22000, 'Kopi & Jajan', 'qris', 1, 'Kopi Kenangan'),
+        (0, 28000, 'Makanan & Minuman', 'qris', 0, 'Warteg Bahari'),
+        (1, 150000, 'Belanja', 'ewallet', 1, 'Shopee'),
+        (1, 25000, 'Makanan & Minuman', 'qris', 0, 'Ayam Geprek'),
+        (2, 35000, 'Transportasi', 'ewallet', 0, 'Gojek'),
+        (3, 18000, 'Kopi & Jajan', 'qris', 1, 'Janji Jiwa'),
+        (3, 240000, 'Tagihan', 'transfer', 0, 'Listrik PLN'),
+        (4, 32000, 'Makanan & Minuman', 'qris', 0, 'Padang Sederhana'),
+        (5, 55000, 'Belanja', 'qris', 1, 'Indomaret'),
+        (6, 27000, 'Makanan & Minuman', 'qris', 0, 'Bakso Pak Jo'),
+      ];
+      for (var i = 0; i < transaksiContoh.length; i++) {
+        final c = transaksiContoh[i];
+        final waktu = now.subtract(Duration(days: c.$1, minutes: 37 * i));
+        batch.insert('transactions', {
+          'id': 'tx-seed-$i',
+          'nominal': c.$2,
+          'tipe': 'expense',
+          'kategori': c.$3,
+          'metode': c.$4,
+          'account_id': c.$4 == 'tunai' ? 'acc-tunai' : 'acc-qris',
+          'is_want': c.$5,
+          'catatan': '',
+          'merchant': c.$6,
+          'sumber': 'manual',
+          'created_at': waktu.toIso8601String(),
+        });
+      }
     }
 
     await _isiKategoriAwal(db);
