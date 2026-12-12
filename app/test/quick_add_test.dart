@@ -127,18 +127,16 @@ void main() {
     await pasang(t, const QuickAddSheet(nominalAwal: 35000));
     await t.enterText(find.byType(TextField), 'Indomaret');
     await t.pump();
-    await t.tap(find.text('E-Wallet').first);
-    await t.pump();
-    await t.ensureVisible(find.text('Kebutuhan'));
-    await t.pumpAndSettle();
     await t.tap(find.text('Kebutuhan'));
     await t.pump();
     expect(find.text('Keinginan'), findsOneWidget);
 
-    await t.drag(find.byType(ListView).last, const Offset(-300, 0));
+    // Buka lembar Dompet & metode lalu pilih dompet tambahan Dana.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet dan metode')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Dana'));
-    await t.pump();
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet Dana')));
+    await t.pumpAndSettle();
+    expect(find.text('Dana · E-Wallet'), findsOneWidget);
 
     await t.tap(find.text('Simpan'));
     await segarkan(t);
@@ -175,21 +173,26 @@ void main() {
     expect(r['is_want'], 1);
   });
 
-  testWidgets('ketuk logo merchant mengisi merchant; metode dan dompet sinkron', (
+  testWidgets('pilih logo merchant dari kisi 4 kolom dan sinkron metode-dompet', (
     t,
   ) async {
     await pasang(t, const QuickAddSheet(nominalAwal: 15000));
-    // Ketuk pil logo Indomaret langsung mengisi kolom merchant.
+    // Ketuk Pilih -> buka kisi logo -> ketuk Indomaret.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih logo merchant')));
+    await t.pumpAndSettle();
+    expect(find.text('Pilih merchant'), findsOneWidget);
     await t.tap(find.text('Indomaret'));
-    await t.pump();
+    await t.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Indomaret'), findsOneWidget);
 
-    // Pilih dompet Rekening Utama -> metode ikut Transfer; lalu pilih Tunai ->
-    // dompet ikut acc-tunai (tidak pernah bertabrakan).
-    await t.tap(find.text('Rekening Utama'));
-    await t.pump();
+    // Buka lembar Dompet & metode -> pilih metode Tunai -> pilih dompet Tunai.
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet dan metode')));
+    await t.pumpAndSettle();
     await t.tap(find.text('Tunai').first);
     await t.pump();
+    await t.tap(find.bySemanticsLabel(RegExp('^Pilih dompet Tunai')));
+    await t.pumpAndSettle();
+    expect(find.text('Tunai · Tunai'), findsOneWidget);
 
     await t.tap(find.text('Simpan'));
     await segarkan(t);

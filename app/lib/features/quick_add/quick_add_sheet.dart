@@ -9,16 +9,16 @@ import '../../core/util/kategori.dart';
 import '../../core/util/merchant_logo.dart';
 import '../../core/util/rupiah.dart';
 import '../../core/widgets/gambar_merchant.dart';
+import '../../core/widgets/pilih_logo_merchant_sheet.dart';
 import '../../core/widgets/pressable.dart';
 
-/// Input kilat lengkap: nominal (numpad), keterangan/merchant, kategori,
-/// metode bayar, kebutuhan/keinginan, dan dompet.
-///
-/// Semuanya punya nilai bawaan yang masuk akal (Keluar, kategori pertama,
-/// QRIS, dompet inti sesuai metode, Kebutuhan, merchant opsional), jadi
-/// mencatat cepat tetap cukup ketik angka lalu Simpan — sambil memberi akses
-/// langsung ke seluruh opsi tanpa harus membuat preset dulu atau membuka
-/// lembar detail sesudahnya.
+/// Input kilat yang bersih dan lengkap:
+/// - Keluar / Masuk + nominal besar (format titik ribuan).
+/// - 1 baris Merchant + tombol "Pilih" (membuka kisi 4 kolom 88 logo).
+/// - 1 baris pil Kategori (paling sering diubah).
+/// - 1 baris ringkas tanpa scroll: pil Dompet & Metode (tersinkron 2 arah,
+///   membuka lembar pilih) + pil toggle Kebutuhan/Keinginan.
+/// - Numpad lega + Simpan.
 class QuickAddSheet extends StatefulWidget {
   final int? nominalAwal;
   final String? merchantAwal;
@@ -84,6 +84,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
 
   int get _nominal => int.tryParse(_angka) ?? 0;
 
+  Map<String, Object?>? get _dompetAktif {
+    for (final d in _dompet) {
+      if (d['id'] == _accountId) return d;
+    }
+    return _dompet.isEmpty ? null : _dompet.first;
+  }
+
+  String get _namaDompetAktif =>
+      (_dompetAktif?['nama'] as String?) ?? labelMetode(_metode);
+
   @override
   void initState() {
     super.initState();
@@ -124,50 +134,215 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     });
   }
 
-  /// Memilih metode selalu menyelaraskan dompet bawaannya supaya metode dan
-  /// dompet tidak pernah bertabrakan (mis. Tunai tapi dompet E-Wallet).
-  void _pilihMetode(String m) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      _metode = m;
-      _accountId = PennyDatabase.akunUntuk(m);
-    });
+  void _setMetode(String m) {
+    _metode = m;
+    _accountId = PennyDatabase.akunUntuk(m);
   }
 
-  /// Memilih dompet (termasuk dompet tambahan seperti Dana) sekaligus
-  /// menyelaraskan metode bayar sesuai jenis dompetnya.
-  void _pilihDompet(Map<String, Object?> d) {
-    HapticFeedback.selectionClick();
+  void _setDompet(Map<String, Object?> d) {
     final id = d['id'] as String? ?? '';
     final jenis = d['jenis'] as String? ?? '';
+    _accountId = id;
+    _metode = switch (id) {
+      'acc-qris' => 'qris',
+      'acc-bank' => 'transfer',
+      'acc-ewallet' => 'ewallet',
+      'acc-tunai' => 'tunai',
+      _ => switch (jenis) {
+        'bank' => 'transfer',
+        'ewallet' => 'ewallet',
+        _ => 'tunai',
+      },
+    };
+  }
+
+  Future<void> _bukaPilihMerchant() async {
+    final terpilih = cariLogoMerchant(_merchant.text);
+    final hasil = await PilihLogoMerchantSheet.buka(
+      context,
+      terpilihId: terpilih?.id,
+      onLepas: () => setState(() => _merchant.clear()),
+    );
+    if (!mounted || hasil == null) return;
     setState(() {
-      _accountId = id;
-      _metode = switch (id) {
-        'acc-qris' => 'qris',
-        'acc-bank' => 'transfer',
-        'acc-ewallet' => 'ewallet',
-        'acc-tunai' => 'tunai',
-        _ => switch (jenis) {
-          'bank' => 'transfer',
-          'ewallet' => 'ewallet',
-          _ => 'tunai',
-        },
-      };
+      _merchant.text = hasil.nama;
+      _merchant.selection = TextSelection.collapsed(offset: hasil.nama.length);
     });
   }
 
-  void _pilihLogoMerchant(LogoMerchant logo) {
-    HapticFeedback.selectionClick();
-    final terpilih = cariLogoMerchant(_merchant.text)?.id == logo.id;
-    setState(() {
-      if (terpilih) {
-        _merchant.clear();
-      } else {
-        _merchant.text = logo.nama;
-        _merchant.selection = TextSelection.collapsed(offset: logo.nama.length);
-      }
-    });
+  Future<void> _bukaPilihDompetMetode() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLembar) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.line,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Dompet & metode', style: numStyle(size: 17)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Metode bayar',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (var i = 0; i < kMetode.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Pressable(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _setMetode(kMetode[i]));
+                            setLembar(() {});
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            curve: kEaseOut,
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _metode == kMetode[i]
+                                  ? AppColors.ink
+                                  : AppColors.surfaceAlt,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              labelMetode(kMetode[i]),
+                              style: TextStyle(
+                                color: _metode == kMetode[i]
+                                    ? Colors.white
+                                    : AppColors.ink,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Dompet',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceAlt,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < _dompet.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            indent: 14,
+                            endIndent: 14,
+                            color: AppColors.line,
+                          ),
+                        _barisDompetLembar(_dompet[i], () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _setDompet(_dompet[i]));
+                          Navigator.of(ctx).pop();
+                        }),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
+
+  Widget _barisDompetLembar(Map<String, Object?> d, VoidCallback onTap) {
+    final aktif = d['id'] == _accountId;
+    final nama = d['nama'] as String? ?? '-';
+    final saldo = (d['saldo'] as num?)?.toInt() ?? 0;
+    return Pressable(
+      semanticLabel: 'Pilih dompet $nama',
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: aktif ? AppColors.forest : AppColors.surface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _ikonDompet(d['jenis'] as String?),
+                size: 16,
+                color: aktif ? AppColors.lime : AppColors.ink,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                nama,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            Text(
+              rupiah(saldo, ringkas: true),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              aktif
+                  ? IconsaxPlusBold.tick_circle
+                  : IconsaxPlusLinear.arrow_right_3,
+              size: 18,
+              color: aktif ? AppColors.forest : AppColors.muted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static IconData _ikonDompet(String? jenis) => switch (jenis) {
+    'bank' => IconsaxPlusLinear.bank,
+    'ewallet' => IconsaxPlusLinear.wallet_3,
+    _ => IconsaxPlusLinear.money_3,
+  };
 
   void _ketik(String d) {
     HapticFeedback.selectionClick();
@@ -219,9 +394,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               _sakelarTipe(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Padding(
@@ -229,7 +404,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   child: Text(
                     '${_masuk ? '+' : ''}${rupiah(_nominal)}',
                     style: numStyle(
-                      size: 34,
+                      size: 36,
                       color: _nominal <= 0
                           ? AppColors.muted
                           : _masuk
@@ -239,13 +414,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               _kolomMerchant(),
-              if (!_masuk) ...[
-                const SizedBox(height: 8),
-                _barisLogoMerchant(),
-              ],
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               // Pemasukan tidak butuh kategori belanja; tingginya dijaga supaya
               // numpad tidak melompat saat sakelar diganti.
               Visibility(
@@ -255,16 +426,12 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 maintainState: true,
                 child: _barisKategori(),
               ),
+              const SizedBox(height: 10),
+              _barisRingkas(),
               const SizedBox(height: 8),
-              _barisMetode(),
-              if (_dompet.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                _barisDompet(),
-              ],
-              const SizedBox(height: 6),
               _numpad(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -301,7 +468,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   Widget _kolomMerchant() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(AppRadii.input),
@@ -322,8 +489,8 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               style: const TextStyle(color: AppColors.ink, fontSize: 13.5),
               decoration: InputDecoration(
                 hintText: _masuk
-                    ? 'Sumber pemasukan (opsional, mis. Gaji)'
-                    : 'Merchant / catatan (opsional, mis. Kopi Kenangan)',
+                    ? 'Sumber pemasukan (opsional)'
+                    : 'Merchant / catatan (opsional)',
                 hintStyle: const TextStyle(
                   color: AppColors.muted,
                   fontSize: 13,
@@ -347,81 +514,123 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 ),
               ),
             ),
+          if (!_masuk) ...[
+            const SizedBox(width: 4),
+            Pressable(
+              semanticLabel: 'Pilih logo merchant',
+              onTap: _bukaPilihMerchant,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      IconsaxPlusLinear.shop,
+                      size: 13.5,
+                      color: AppColors.ink,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'Pilih',
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     ),
   );
 
-  /// Pilihan cepat 88 logo merchant (tersaring oleh teks di kolom merchant).
-  /// Terpilih selalu di depan; ketuk untuk mengisi, ketuk lagi untuk melepas.
-  Widget _barisLogoMerchant() {
-    final terpilih = cariLogoMerchant(_merchant.text);
-    final daftar = saringLogoMerchant(_merchant.text);
-    if (terpilih != null) {
-      daftar
-        ..removeWhere((l) => l.id == terpilih.id)
-        ..insert(0, terpilih);
-    }
-    final piksel = (22 * MediaQuery.devicePixelRatioOf(context)).round();
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: daftar.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final l = daftar[i];
-          final aktif = terpilih?.id == l.id;
-          return Pressable(
-            semanticLabel: 'Merchant ${l.nama}',
-            onTap: () => _pilihLogoMerchant(l),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              curve: kEaseOut,
-              padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
-              alignment: Alignment.center,
+  /// Satu baris kompak tanpa scroll: pil Dompet & Metode + pil Kebutuhan/Keinginan.
+  Widget _barisRingkas() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Row(
+      children: [
+        Expanded(
+          child: Pressable(
+            semanticLabel: 'Pilih dompet dan metode',
+            onTap: _bukaPilihDompetMetode,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: aktif ? AppColors.ink : AppColors.surfaceAlt,
+                color: AppColors.surfaceAlt,
                 borderRadius: BorderRadius.circular(AppRadii.pill),
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.line, width: 0.8),
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        l.aset,
-                        fit: BoxFit.cover,
-                        cacheWidth: piksel,
-                        excludeFromSemantics: true,
+                  Icon(
+                    _ikonDompet(_dompetAktif?['jenis'] as String?),
+                    size: 15,
+                    color: AppColors.forest,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      '$_namaDompetAktif · ${labelMetode(_metode)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l.nama,
-                    style: TextStyle(
-                      color: aktif ? Colors.white : AppColors.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    IconsaxPlusLinear.arrow_down_1,
+                    size: 14,
+                    color: AppColors.muted,
                   ),
                 ],
               ),
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        ),
+        if (!_masuk) ...[
+          const SizedBox(width: 8),
+          Pressable(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _want = !_want);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: kEaseOut,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: _want ? AppColors.warningSoft : AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Text(
+                _want ? 'Keinginan' : 'Kebutuhan',
+                style: TextStyle(
+                  color: _want ? AppColors.warning : AppColors.inkSoft,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 
   Widget _barisKategori() => SizedBox(
     height: 36,
@@ -469,120 +678,6 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     ),
   );
 
-  Widget _barisMetode() => SizedBox(
-    height: 34,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      children: [
-        for (final m in kMetode) ...[
-          Pressable(
-            onTap: () => _pilihMetode(m),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              curve: kEaseOut,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _metode == m
-                    ? AppColors.greenSoft
-                    : AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-              ),
-              child: Text(
-                labelMetode(m),
-                style: TextStyle(
-                  color: _metode == m ? AppColors.greenInk : AppColors.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-        if (!_masuk)
-          Pressable(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _want = !_want);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              curve: kEaseOut,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _want ? AppColors.warningSoft : AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-              ),
-              child: Text(
-                _want ? 'Keinginan' : 'Kebutuhan',
-                style: TextStyle(
-                  color: _want ? AppColors.warning : AppColors.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-
-  Widget _barisDompet() => SizedBox(
-    height: 34,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: _dompet.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 6),
-      itemBuilder: (_, i) {
-        final d = _dompet[i];
-        final id = d['id'] as String? ?? '';
-        final nama = d['nama'] as String? ?? '-';
-        final aktif = _accountId == id;
-        return Pressable(
-          semanticLabel: 'Dompet $nama',
-          onTap: () => _pilihDompet(d),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            curve: kEaseOut,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: aktif ? AppColors.forest : AppColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  switch (d['jenis']) {
-                    'bank' => IconsaxPlusLinear.bank,
-                    'ewallet' => IconsaxPlusLinear.wallet_3,
-                    _ => IconsaxPlusLinear.money_3,
-                  },
-                  size: 13.5,
-                  color: aktif ? AppColors.lime : AppColors.muted,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  nama,
-                  style: TextStyle(
-                    color: aktif ? Colors.white : AppColors.muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
-
   Widget _numpad() {
     const tombol = [
       '1',
@@ -604,7 +699,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         crossAxisCount: 3,
-        childAspectRatio: 2.55,
+        childAspectRatio: 2.35,
         children: [
           for (final t in tombol)
             Pressable(
@@ -612,7 +707,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               semanticLabel: t == '<' ? 'Hapus' : t,
               onTap: () => _ketik(t),
               child: Container(
-                margin: const EdgeInsets.all(3),
+                margin: const EdgeInsets.all(4),
                 alignment: Alignment.center,
                 child: t == '<'
                     ? const Icon(

@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
 import '../../core/util/merchant_logo.dart';
 import '../../core/util/rupiah.dart';
+import '../../core/widgets/gambar_merchant.dart';
+import '../../core/widgets/pilih_logo_merchant_sheet.dart';
 import '../../core/widgets/pressable.dart';
 
 /// Detail satu transaksi: ubah nominal/kategori/metode, atau hapus.
@@ -192,11 +194,7 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
               const SizedBox(height: 16),
               _isian('Nominal (Rp)', _nominal, angka: true),
               const SizedBox(height: 12),
-              _isian('Merchant', _merchant, onChanged: (_) => setState(() {})),
-              if (!_masuk) ...[
-                const SizedBox(height: 8),
-                _barisLogoMerchant(),
-              ],
+              _isianMerchant(),
               if (!_masuk) ...[
                 const SizedBox(height: 16),
                 const Text(
@@ -409,80 +407,94 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
     );
   }
 
-  Widget _barisLogoMerchant() {
-    final terpilih = cariLogoMerchant(_merchant.text);
-    final daftar = saringLogoMerchant(_merchant.text);
-    if (terpilih != null) {
-      daftar
-        ..removeWhere((l) => l.id == terpilih.id)
-        ..insert(0, terpilih);
-    }
-    final piksel = (22 * MediaQuery.devicePixelRatioOf(context)).round();
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: daftar.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final l = daftar[i];
-          final aktif = terpilih?.id == l.id;
-          return Pressable(
-            semanticLabel: 'Merchant ${l.nama}',
-            onTap: () => setState(() {
-              if (aktif) {
-                _merchant.clear();
-              } else {
-                _merchant.text = l.nama;
-                _merchant.selection = TextSelection.collapsed(
-                  offset: l.nama.length,
-                );
-              }
-            }),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: aktif ? AppColors.ink : AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.line, width: 0.8),
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        l.aset,
-                        fit: BoxFit.cover,
-                        cacheWidth: piksel,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l.nama,
-                    style: TextStyle(
-                      color: aktif ? Colors.white : AppColors.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+  Widget _isianMerchant() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Merchant',
+        style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+      ),
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppRadii.input),
+        ),
+        child: Row(
+          children: [
+            GambarMerchant(
+              kategori: _masuk ? kKategoriPemasukan : _kategori,
+              merchant: _merchant.text.trim(),
+              ukuran: 28,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _merchant,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: AppColors.ink, fontSize: 15),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 9),
+                ),
               ),
             ),
-          );
-        },
+            if (!_masuk)
+              Pressable(
+                semanticLabel: 'Pilih logo merchant',
+                onTap: () async {
+                  final terpilih = cariLogoMerchant(_merchant.text);
+                  final hasil = await PilihLogoMerchantSheet.buka(
+                    context,
+                    terpilihId: terpilih?.id,
+                    onLepas: () => setState(() => _merchant.clear()),
+                  );
+                  if (!mounted || hasil == null) return;
+                  setState(() {
+                    _merchant.text = hasil.nama;
+                    _merchant.selection = TextSelection.collapsed(
+                      offset: hasil.nama.length,
+                    );
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        IconsaxPlusLinear.shop,
+                        size: 13.5,
+                        color: AppColors.ink,
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Pilih',
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
-    );
-  }
+    ],
+  );
 
   static Widget _isian(
     String label,
