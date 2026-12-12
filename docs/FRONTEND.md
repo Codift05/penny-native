@@ -78,14 +78,20 @@ atau layar penuh.
 
 ## Input kilat (< 5 detik)
 
-`QuickAddSheet` dibuka dari pintasan **Catat** di Beranda. Kapsul
-**Keluar / Masuk** di atas nominal: Masuk mencatat pemasukan (nominal hijau
-bertanda +, baris kategori disembunyikan tapi tingginya dijaga supaya numpad
-tidak melompat).
-Numpad sendiri (tanpa papan ketik sistem), preset satu ketuk, kategori satu
-ketuk, metode **default QRIS**, dan toggle Kebutuhan/Keinginan. Menerima
-`nominalAwal`/`merchantAwal`/`sumber` supaya OCR struk dan penangkapan
-notifikasi nanti tinggal memanggilnya dengan form pra-isi.
+`QuickAddSheet` dibuka dari pintasan **Catat** di Beranda (atau ketuk preset).
+Kapsul **Keluar / Masuk** di atas nominal (format titik ribuan otomatis, mis.
+`Rp 100.000`): Masuk mencatat pemasukan (nominal hijau bertanda +, baris
+kategori disembunyikan tapi tingginya dijaga supaya numpad tidak melompat).
+Dilengkapi opsi langsung tanpa harus membuat preset lebih dulu:
+- **Merchant / keterangan** (opsional) dengan pratinjau logo/ikon live.
+- **Kategori** dari database (termasuk kategori buatan user).
+- **Metode bayar** (`QRIS` default untuk Keluar, `Transfer` untuk Masuk) +
+  toggle **Kebutuhan / Keinginan**.
+- **Dompet** dari database (termasuk dompet tambahan buatan user seperti
+  `Dana`); otomatis mengikuti dompet inti metode kecuali dipilih manual.
+- **Numpad sendiri** (tanpa papan ketik sistem saat mengetik angka) dan pra-isi
+  lengkap (`nominalAwal`, `merchantAwal`, `kategoriAwal`, `metodeAwal`,
+  `wantAwal`, `sumber`) saat dibuka dari preset maupun OCR/notifikasi nanti.
 
 ## Tumpukan kartu dompet
 
@@ -185,7 +191,7 @@ lingkaran 34-36 pt; itu bentuk logonya, bukan bug.
 | Foto layar di bingkai Linux (F12 / Shift+F12) | **Selesai**, diuji; belum dicoba manual |
 | Ikon aplikasi Panda (Android legacy + adaptive, iOS) | **Selesai** (`assets/icon/penny_icon.png`) |
 | Transfer antar dompet | **Belum** (tipe `transfer` ada di skema, belum ada UI) |
-| Memilih dompet tambahan saat mencatat | **Belum** (dompet tambahan hanya bisa dikoreksi saldonya) |
+| Memilih dompet tambahan saat mencatat | **Selesai**, diuji `quick_add_test` (di `QuickAddSheet` & `DetailTransaksiSheet`) |
 | Ukur frame time / jank (lihat bawah) | **Belum** |
 | URL scheme `penny://` | Terdaftar di `Info.plist`; penanganannya di aplikasi belum ada |
 | Notification Listener Android | **Belum** |
@@ -216,8 +222,6 @@ terasa.
 ## Utang yang diketahui
 
 - Transfer antar dompet belum punya UI.
-- Dompet tambahan belum bisa dipilih saat mencatat; transaksi selalu ke
-  dompet inti sesuai metode (`akunUntuk`).
 - Total harian di Transaksi dihitung dari baris yang sudah dimuat; hari yang
   terbelah di batas halaman baru lengkap setelah halaman berikutnya dimuat.
 - Tujuh widget lama tidak dipakai di mana pun (`illustrations`, `empty_state`,
@@ -226,6 +230,32 @@ terasa.
 - Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-12 — **Lembar Catat & Detail Transaksi lengkap (merchant, metode, dompet tambahan, keinginan).**
+  - `QuickAddSheet`: menambahkan kolom merchant/keterangan (opsional, dengan
+    pratinjau logo/ikon), baris pilihan metode bayar + toggle
+    Kebutuhan/Keinginan, dan baris pilihan dompet dari database (termasuk dompet
+    tambahan buatan user). Saat preset di Beranda diketuk, `kategoriAwal`,
+    `metodeAwal`, dan `wantAwal` ikut terbawa otomatis.
+  - `DetailTransaksiSheet`: memuat daftar kategori dan dompet dari database
+    (bukan hanya kategori/dompet bawaan) dan dibungkus `SingleChildScrollView`.
+  - `PresetSheet`: hint nominal diubah ke `22.000` agar seragam dengan format
+    titik ribuan di seluruh input.
+  - Tes baru di `test/quick_add_test.dart` (total 166 tes).
+
+- 2026-12-12 — **Pemisah ribuan otomatis & perbaikan pembulatan `rupiah(ringkas: true)`.**
+  - Menambahkan `RupiahInputFormatter`, `formatRibuan`, dan `parseRupiah` di
+    `core/util/rupiah.dart` (titik ribuan otomatis seperti `100.000` /
+    `1.500.000`, hanya digit 0–9, batas 12 digit, posisi kursor terjaga saat
+    menyunting di tengah angka). Dipasang ke semua kolom Rupiah: `DompetSheet`
+    (saldo), `DompetScreen` (target anggaran), `PresetSheet` (nominal preset),
+    dan `DetailTransaksiSheet` (nominal transaksi).
+  - Memperbaiki pembulatan `rupiah(..., ringkas: true)` memakai bilangan bulat
+    setengah-ke-atas (`_ringkasSatuan`), sehingga `5.550.000` tampil `Rp 5,6 jt`
+    (bukan `Rp 5,5 jt` akibat galat float IEEE-754) dan `4.850.000` tampil
+    `Rp 4,9 jt`.
+  - Tes baru di `test/rupiah_input_test.dart` dan `test/layar_test.dart`
+    (total 164 tes).
 
 - 2026-12-11 — **Optimasi FPS (TumpukanDompet, cache logo, append halaman Transaksi).**
   - `TumpukanDompet`: posisi geser dipindah ke `ValueNotifier` +

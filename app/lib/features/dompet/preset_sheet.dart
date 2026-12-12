@@ -5,6 +5,7 @@ import '../../core/storage/master_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
 import '../../core/util/merchant_logo.dart';
+import '../../core/util/rupiah.dart';
 import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/pressable.dart';
 
@@ -43,7 +44,9 @@ class _PresetSheetState extends State<PresetSheet> {
     text: widget.preset?['label'] as String? ?? '',
   );
   late final _nominal = TextEditingController(
-    text: '${(widget.preset?['nominal'] as num?)?.toInt() ?? ''}',
+    text: widget.preset == null
+        ? ''
+        : formatRibuan((widget.preset!['nominal'] as num?)?.toInt() ?? 0),
   );
   late final _merchant = TextEditingController(
     text: widget.preset?['merchant'] as String? ?? '',
@@ -54,7 +57,7 @@ class _PresetSheetState extends State<PresetSheet> {
   bool _yakinHapus = false;
 
   bool get _baru => widget.preset == null;
-  int get _angka => int.tryParse(_nominal.text.trim()) ?? 0;
+  int get _angka => parseRupiah(_nominal.text);
   bool get _bisaSimpan =>
       _nama.text.trim().isNotEmpty && _angka > 0 && _kat != null;
 
@@ -177,7 +180,7 @@ class _PresetSheetState extends State<PresetSheet> {
                     child: _isian(
                       'Nominal (Rp)',
                       _nominal,
-                      hint: '22000',
+                      hint: '22.000',
                       angka: true,
                     ),
                   ),
@@ -255,9 +258,7 @@ class _PresetSheetState extends State<PresetSheet> {
         controller: c,
         onChanged: (_) => setState(() {}),
         keyboardType: angka ? TextInputType.number : TextInputType.text,
-        inputFormatters: angka
-            ? [FilteringTextInputFormatter.digitsOnly]
-            : null,
+        inputFormatters: angka ? const [RupiahInputFormatter()] : null,
         textCapitalization: angka
             ? TextCapitalization.none
             : TextCapitalization.sentences,

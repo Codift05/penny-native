@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:penny/core/storage/master_repository.dart';
 import 'package:penny/core/storage/penny_database.dart';
 import 'package:penny/features/quick_add/quick_add_sheet.dart';
 
@@ -111,5 +112,66 @@ void main() {
       await ketuk(t, '9');
     }
     expect(find.text('Rp 999.999.999.999'), findsOneWidget);
+  });
+
+  testWidgets('opsi lengkap: merchant, metode, keinginan, dan dompet tambahan', (
+    t,
+  ) async {
+    await t.runAsync(
+      () => MasterRepository.instance.tambahDompet('Dana', 'ewallet', 250000),
+    );
+    final daftar = (await t.runAsync(() => MasterRepository.instance.dompet()))!;
+    final idDana =
+        daftar.firstWhere((d) => d['nama'] == 'Dana')['id'] as String;
+
+    await pasang(t, const QuickAddSheet(nominalAwal: 35000));
+    await t.enterText(find.byType(TextField), 'Indomaret');
+    await t.pump();
+    await t.tap(find.text('E-Wallet').first);
+    await t.pump();
+    await t.ensureVisible(find.text('Kebutuhan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kebutuhan'));
+    await t.pump();
+    expect(find.text('Keinginan'), findsOneWidget);
+
+    await t.drag(find.byType(ListView).last, const Offset(-300, 0));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Dana'));
+    await t.pump();
+
+    await t.tap(find.text('Simpan'));
+    await segarkan(t);
+
+    final r = (await t.runAsync(() => dbx.db.query('transactions')))!.single;
+    expect(r['merchant'], 'Indomaret');
+    expect(r['metode'], 'ewallet');
+    expect(r['is_want'], 1);
+    expect(r['account_id'], idDana);
+    expect(await t.runAsync(() => saldo(idDana)), 250000 - 35000);
+  });
+
+  testWidgets('pra-isi preset membawa kategori, metode, dan keinginan', (
+    t,
+  ) async {
+    await pasang(
+      t,
+      const QuickAddSheet(
+        nominalAwal: 22000,
+        merchantAwal: 'Fore Coffee',
+        kategoriAwal: 'Kopi & Jajan',
+        metodeAwal: 'ewallet',
+        wantAwal: true,
+      ),
+    );
+    await t.tap(find.text('Simpan'));
+    await segarkan(t);
+
+    final r = (await t.runAsync(() => dbx.db.query('transactions')))!.single;
+    expect(r['nominal'], 22000);
+    expect(r['merchant'], 'Fore Coffee');
+    expect(r['kategori'], 'Kopi & Jajan');
+    expect(r['metode'], 'ewallet');
+    expect(r['is_want'], 1);
   });
 }

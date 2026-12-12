@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
+import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
+import '../../core/util/rupiah.dart';
 import '../../core/widgets/pressable.dart';
 
 /// Detail satu transaksi: ubah nominal/kategori/metode, atau hapus.
@@ -32,16 +34,34 @@ class DetailTransaksiSheet extends StatefulWidget {
 
 class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
   late final _nominal = TextEditingController(
-    text: '${(widget.t['nominal'] as num?)?.toInt() ?? 0}',
+    text: formatRibuan((widget.t['nominal'] as num?)?.toInt() ?? 0),
   );
   late final _merchant = TextEditingController(
     text: widget.t['merchant'] as String? ?? '',
   );
   late String _kategori = widget.t['kategori'] as String? ?? kKategori.first;
   late String _metode = widget.t['metode'] as String? ?? 'qris';
+  late String _accountId =
+      (widget.t['account_id'] as String?) ?? PennyDatabase.akunUntuk(_metode);
+  bool _dompetDipilihManual = false;
   late bool _want = ((widget.t['is_want'] as num?)?.toInt() ?? 0) == 1;
+  List<Kategori> _daftarKategori = const [];
+  List<Map<String, Object?>> _daftarDompet = const [];
 
   String get _id => widget.t['id'] as String? ?? '';
+  bool get _masuk => (widget.t['tipe'] as String? ?? 'expense') == 'income';
+
+  @override
+  void initState() {
+    super.initState();
+    final repo = MasterRepository.instance;
+    repo.kategori().then((v) {
+      if (mounted) setState(() => _daftarKategori = v);
+    });
+    repo.dompet().then((v) {
+      if (mounted) setState(() => _daftarDompet = v);
+    });
+  }
 
   @override
   void dispose() {
@@ -51,14 +71,14 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
   }
 
   Future<void> _simpan() async {
-    final n = int.tryParse(_nominal.text.trim()) ?? 0;
+    final n = parseRupiah(_nominal.text);
     if (n <= 0) return;
     await PennyDatabase.instance.ubahTransaksi(_id, {
       'nominal': n,
-      'kategori': _kategori,
+      'kategori': _masuk ? kKategoriPemasukan : _kategori,
       'metode': _metode,
-      'account_id': PennyDatabase.akunUntuk(_metode),
-      'is_want': _want ? 1 : 0,
+      'account_id': _accountId,
+      'is_want': _masuk ? 0 : (_want ? 1 : 0),
       'merchant': _merchant.text.trim(),
     });
     if (mounted) Navigator.of(context).pop();
@@ -115,7 +135,7 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -173,57 +193,71 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
               _isian('Nominal (Rp)', _nominal, angka: true),
               const SizedBox(height: 12),
               _isian('Merchant', _merchant),
-              const SizedBox(height: 16),
-              const Text(
-                'Kategori',
-                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final k in kKategori)
-                    Pressable(
-                      onTap: () => setState(() => _kategori = k),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _kategori == k
-                              ? AppColors.ink
-                              : AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              ikonKategori(k),
-                              size: 14,
-                              color: _kategori == k
-                                  ? Colors.white
-                                  : AppColors.muted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              k,
-                              style: TextStyle(
-                                color: _kategori == k
+              if (!_masuk) ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'Kategori',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final k
+                        in _daftarKategori.isEmpty
+                            ? [
+                                for (final n in kKategori)
+                                  Kategori(
+                                    id: n,
+                                    nama: n,
+                                    ikon: '',
+                                    urutan: 0,
+                                    bawaan: true,
+                                  ),
+                              ]
+                            : _daftarKategori)
+                      Pressable(
+                        onTap: () => setState(() => _kategori = k.nama),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _kategori == k.nama
+                                ? AppColors.ink
+                                : AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                ikonKategori(k.nama, kunci: k.ikon),
+                                size: 14,
+                                color: _kategori == k.nama
                                     ? Colors.white
                                     : AppColors.muted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Text(
+                                k.nama,
+                                style: TextStyle(
+                                  color: _kategori == k.nama
+                                      ? Colors.white
+                                      : AppColors.muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -232,7 +266,12 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                       child: Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: Pressable(
-                          onTap: () => setState(() => _metode = m),
+                          onTap: () => setState(() {
+                            _metode = m;
+                            if (!_dompetDipilihManual) {
+                              _accountId = PennyDatabase.akunUntuk(m);
+                            }
+                          }),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             alignment: Alignment.center,
@@ -258,31 +297,75 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
                         ),
                       ),
                     ),
-                  Pressable(
-                    onTap: () => setState(() => _want = !_want),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _want
-                            ? AppColors.warningSoft
-                            : AppColors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                      ),
-                      child: Text(
-                        _want ? 'Keinginan' : 'Kebutuhan',
-                        style: TextStyle(
-                          color: _want ? AppColors.warning : AppColors.muted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                  if (!_masuk)
+                    Pressable(
+                      onTap: () => setState(() => _want = !_want),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _want
+                              ? AppColors.warningSoft
+                              : AppColors.surfaceAlt,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: Text(
+                          _want ? 'Keinginan' : 'Kebutuhan',
+                          style: TextStyle(
+                            color: _want ? AppColors.warning : AppColors.muted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
+              if (_daftarDompet.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text(
+                  'Dompet',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final d in _daftarDompet)
+                      Pressable(
+                        onTap: () => setState(() {
+                          _accountId = d['id'] as String? ?? _accountId;
+                          _dompetDipilihManual = true;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _accountId == d['id']
+                                ? AppColors.forest
+                                : AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Text(
+                            d['nama'] as String? ?? '-',
+                            style: TextStyle(
+                              color: _accountId == d['id']
+                                  ? Colors.white
+                                  : AppColors.muted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 18),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -327,6 +410,7 @@ class _DetailTransaksiSheetState extends State<DetailTransaksiSheet> {
       TextField(
         controller: c,
         keyboardType: angka ? TextInputType.number : TextInputType.text,
+        inputFormatters: angka ? const [RupiahInputFormatter()] : null,
         style: const TextStyle(color: AppColors.ink, fontSize: 15),
         decoration: InputDecoration(
           isDense: true,

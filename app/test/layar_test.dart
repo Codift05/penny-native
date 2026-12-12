@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:penny/core/storage/penny_database.dart';
+import 'package:penny/core/util/rupiah.dart';
 import 'package:penny/core/widgets/pressable.dart';
 import 'package:penny/features/analitik/analitik_screen.dart';
 import 'package:penny/features/beranda/beranda_screen.dart';
@@ -162,6 +163,43 @@ void main() {
       ))!.single;
       expect(r['target'], 4500000);
       expect(r['tanggal_mulai'], 28);
+    });
+
+    testWidgets('tambah dompet 100 rb langsung tampil dan menaikkan total', (
+      t,
+    ) async {
+      await t.runAsync(
+        () => dbx.db.update(
+          'accounts',
+          {'saldo': 4850000},
+          where: 'id = ?',
+          whereArgs: ['acc-bank'],
+        ),
+      );
+      final semua = (await t.runAsync(() => dbx.db.query('accounts')))!;
+      final totalAwal = semua.fold<int>(
+        0,
+        (s, a) => s + ((a['saldo'] as num?)?.toInt() ?? 0),
+      );
+      await buka(t, const DompetScreen());
+      expect(find.text(rupiah(totalAwal, ringkas: true)), findsWidgets);
+      await ketuk(t, find.text('Tambah dompet'));
+      final isian = find.byType(TextField);
+      await t.enterText(isian.at(0), 'Dana');
+      await t.enterText(isian.at(1), '100000');
+      await t.pump();
+      expect(find.text('100.000'), findsOneWidget);
+      await t.tap(find.text('Simpan'));
+      await segarkan(t);
+      await segarkan(t);
+      expect(find.byType(DompetSheet), findsNothing);
+      expect(find.text('Dana'), findsOneWidget);
+      await t.drag(find.byType(CustomScrollView), const Offset(0, 600));
+      await t.pumpAndSettle();
+      expect(
+        find.text(rupiah(totalAwal + 100000, ringkas: true)),
+        findsWidgets,
+      );
     });
   });
 
