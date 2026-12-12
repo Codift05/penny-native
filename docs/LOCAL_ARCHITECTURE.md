@@ -54,9 +54,11 @@ transfer` (dompet bank). Engine hanya membaca `expense`, jadi jatah dan
 Analitik tidak terpengaruh.
 
 **Dompet inti** `PennyDatabase.dompetInti` (acc-bank, acc-qris, acc-ewallet,
-acc-tunai) adalah tujuan `akunUntuk(metode)`; `hapusDompet` menolaknya, juga
-dompet yang masih punya transaksi. Dompet tambahan (dari lembar Dompet)
-hanya bisa dikoreksi saldonya, belum bisa dipilih saat mencatat.
+acc-tunai) adalah tujuan bawaan `akunUntuk(metode)`; `hapusDompet` menolaknya,
+juga dompet yang masih punya transaksi. Dompet tambahan (dari lembar Dompet)
+kini dapat dipilih langsung saat mencatat di `QuickAddSheet` maupun saat
+mengubah transaksi di `DetailTransaksiSheet`, sehingga saldonya ikut
+berkurang/bertambah otomatis.
 
 Kolom `sumber` sengaja ada sejak awal supaya penangkapan notifikasi dan OCR
 struk nanti tinggal mengisi, tanpa migrasi skema.
