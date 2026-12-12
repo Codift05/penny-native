@@ -47,10 +47,10 @@ void main() {
       );
     });
 
-    testWidgets('saldo hanya menerima angka', (t) async {
+    testWidgets('saldo hanya menerima angka dan memakai titik ribuan', (t) async {
       await pasang(t, const DompetSheet());
       await t.enterText(find.byType(TextField).at(1), '12a.3-4');
-      expect(find.text('1234'), findsOneWidget);
+      expect(find.text('1.234'), findsOneWidget);
     });
 
     testWidgets('ubah nama dan koreksi saldo', (t) async {
