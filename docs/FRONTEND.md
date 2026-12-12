@@ -84,15 +84,13 @@ Kapsul **Keluar / Masuk** di atas nominal (format titik ribuan otomatis, mis.
 kategori disembunyikan tapi tingginya dijaga supaya numpad tidak melompat).
 Dilengkapi opsi langsung tanpa harus membuat preset lebih dulu:
 - **Merchant / keterangan** (opsional) dengan pratinjau logo/ikon live +
-  **deretan pil 88 logo merchant** (tersaring saat mengetik; ketuk untuk
-  mengisi, ketuk lagi untuk melepas).
-- **Kategori** dari database (termasuk kategori buatan user).
-- **Metode bayar** (`QRIS` default untuk Keluar, `Transfer` untuk Masuk) +
-  toggle **Kebutuhan / Keinginan**.
-- **Dompet** dari database (termasuk dompet tambahan buatan user seperti
-  `Dana`); **tersinkron dua arah dengan Metode** (pilih metode menyelaraskan
-  dompet, pilih dompet menyelaraskan metode sesuai jenisnya sehingga tidak
-  pernah bertabrakan).
+  tombol **Pilih** yang membuka `PilihLogoMerchantSheet` (**kisi 4 kolom 88
+  logo merchant + kolom cari**, tanpa geser menyamping panjang).
+- **Kategori** (1 baris pil cepat dari database, termasuk kategori buatan user).
+- **1 baris ringkas tanpa scroll**: pil **Dompet & Metode** (mis.
+  `Dompet QRIS · QRIS`, mengetuknya membuka lembar pilih Dompet & Metode yang
+  tersinkron 2 arah termasuk dompet tambahan seperti `Dana`) + pil toggle 1
+  ketuk **Kebutuhan / Keinginan**.
 - **Numpad sendiri** (tanpa papan ketik sistem saat mengetik angka) dan pra-isi
   lengkap (`nominalAwal`, `merchantAwal`, `kategoriAwal`, `metodeAwal`,
   `wantAwal`, `sumber`) saat dibuka dari preset maupun OCR/notifikasi nanti.
@@ -234,6 +232,17 @@ terasa.
 - Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-12 — **Penataan ulang Catat & Detail Transaksi (ringkas, kisi logo 4 kolom).**
+  - Menambahkan `PilihLogoMerchantSheet` (`core/widgets/pilih_logo_merchant_sheet.dart`):
+    kisi 4 kolom 88 logo merchant + kolom cari + tombol Lepas.
+  - `QuickAddSheet`: dirapikan dari 4 baris geser horizontal menjadi 1 baris
+    Merchant (+ tombol `Pilih` buka kisi logo), 1 baris Kategori, dan 1 baris
+    ringkas tanpa scroll (`Dompet & Metode` + toggle `Kebutuhan/Keinginan`).
+    Mengetuk `Dompet & Metode` membuka lembar pemilih yang tersinkron 2 arah
+    (metode + daftar dompet beserta saldonya).
+  - `DetailTransaksiSheet`: memakai `PilihLogoMerchantSheet` yang sama lewat
+    tombol `Pilih` di sebelah kolom Merchant.
 
 - 2026-12-12 — **Pemilih 88 logo merchant & sinkronisasi 2-arah Metode ↔ Dompet.**
   - `QuickAddSheet` dan `DetailTransaksiSheet`: menambahkan baris pil 88 logo
