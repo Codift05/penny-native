@@ -57,6 +57,7 @@ void main() {
       await ketuk(t, find.bySemanticsLabel(RegExp('^Dukung developer')));
       expect(find.byType(SupportDeveloperScreen), findsOneWidget);
       expect(find.text('Codift05'), findsOneWidget);
+      expect(find.text('ko-fi.com/mipmipp'), findsOneWidget);
       expect(find.text('github.com/Codift05'), findsOneWidget);
       expect(find.text('github.com/Codift05/penny-native'), findsOneWidget);
     });

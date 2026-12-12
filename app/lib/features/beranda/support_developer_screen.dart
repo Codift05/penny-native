@@ -12,6 +12,7 @@ import '../../core/widgets/pressable.dart';
 /// Tidak melakukan panggilan jaringan (selaras dengan prinsip 100% offline);
 /// mengetuk tautan menyalin URL ke papan klip agar mudah dibuka di peramban.
 class SupportDeveloperScreen extends StatelessWidget {
+  static const urlKofi = 'https://ko-fi.com/mipmipp';
   static const urlGithub = 'https://github.com/Codift05';
   static const urlRepo = 'https://github.com/Codift05/penny-native';
 
@@ -113,7 +114,7 @@ class SupportDeveloperScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           const Text(
-                            'Penny dibuat untuk pencatatan keuangan harian yang ringan, cepat, dan sepenuhnya lokal di perangkatmu. Kalau aplikasi ini membantu, beri bintang atau kirim masukan lewat GitHub.',
+                            'Penny dibuat untuk pencatatan keuangan harian yang ringan, cepat, dan sepenuhnya lokal di perangkatmu. Kalau aplikasi ini membantu, kamu bisa traktir kopi lewat Ko-fi atau beri bintang di GitHub.',
                             style: TextStyle(
                               color: AppColors.onDark,
                               fontSize: 13,
@@ -133,6 +134,15 @@ class SupportDeveloperScreen extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
+                          _barisTautan(
+                            context,
+                            ikon: IconsaxPlusLinear.coffee,
+                            judul: 'Traktir kopi (Ko-fi)',
+                            subjudul: 'ko-fi.com/mipmipp',
+                            onTap: () =>
+                                _salin(context, urlKofi, 'Tautan Ko-fi'),
+                          ),
+                          const Divider(height: 1, color: AppColors.line),
                           _barisTautan(
                             context,
                             ikon: IconsaxPlusLinear.user,
@@ -211,9 +221,9 @@ class SupportDeveloperScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () =>
-                          _salin(context, urlRepo, 'Tautan repositori'),
+                          _salin(context, urlKofi, 'Tautan Ko-fi'),
                       child: const Text(
-                        'Salin tautan repositori',
+                        'Salin tautan Ko-fi',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
