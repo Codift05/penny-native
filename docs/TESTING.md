@@ -16,7 +16,7 @@ Satu berkas saja: `XDG_CONFIG_HOME=/tmp flutter test --no-pub test/performa_test
 
 ## Hasil terakhir
 
-**12 Des 2026: 167 tes, 167 lulus, 0 gagal.** `flutter analyze` bersih.
+**12 Des 2026: 168 tes, 168 lulus, 0 gagal.** `flutter analyze` bersih.
 Dijalankan penuh beberapa kali berturut-turut (tidak ada tes yang kadang gagal).
 
 Perbarui baris ini setiap kali jumlah tes berubah.
@@ -38,7 +38,7 @@ Perbarui baris ini setiap kali jumlah tes berubah.
 | `preset_sheet_test.dart` | 2 | Buat preset, ubah, hapus dua ketukan |
 | `atur_sheet_test.dart` | 11 | Dompet: tambah, ubah, saldo hanya angka, dompet inti dan dompet berisi transaksi ditolak, hapus. Kategori: tambah, nama ganda/"Pemasukan" ditolak, ganti nama memindah transaksi, hapus memindah ke Lainnya |
 | `exporter_test.dart` | 4 | CSV (koma/kutip aman), PDF sah, cadangkan lalu pulihkan, tolak berkas asing |
-| `layar_test.dart` | 20 | Beranda, Analitik, Dompet & atur tampil (berisi dan kosong); setiap tombol membuka tujuan yang benar; anggaran tersimpan; tambah dompet menaikkan total; judul tetap di atas |
+| `layar_test.dart` | 21 | Beranda, Analitik, Dompet & atur, Dukung developer tampil; setiap tombol & avatar membuka tujuan yang benar; anggaran tersimpan; tambah dompet menaikkan total; judul tetap di atas |
 | `tumpukan_dompet_test.dart` | 17 | Geser kartu dompet: geser, lempar, tahanan ujung, ketuk, semantik, papan ketik, kurangi gerak, isolasi `RepaintBoundary` per kartu |
 | `bingkai_iphone_test.dart` | 8 | Bingkai Linux: warna bilah status; **foto layar** F12 (1170 x 2532), Shift+F12 (dengan bingkai), tombol kamera |
 | `merchant_logo_test.dart` | 10 | Pencocokan logo per kata utuh, kata sehari-hari tidak salah cocok, saring pemilih logo |
