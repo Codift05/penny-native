@@ -44,6 +44,7 @@ dependencies:
   open_filex: ^5.0.0
   pdf: ^3.13.1
   sqflite_common_ffi: ^2.4.7
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

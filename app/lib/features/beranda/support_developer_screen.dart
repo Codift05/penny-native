@@ -1,32 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/avatar_anonim.dart';
 import '../../core/widgets/pressable.dart';
 
-/// Halaman dukungan developer: informasi pembuat, tautan GitHub, dan repositori.
+/// Halaman dukungan developer: profil pembuat, tautan Saweria, Ko-fi, GitHub,
+/// dan repositori Penny.
 ///
-/// Tidak melakukan panggilan jaringan (selaras dengan prinsip 100% offline);
-/// mengetuk tautan menyalin URL ke papan klip agar mudah dibuka di peramban.
+/// Mengetuk baris membuka tautan di peramban bawaan perangkat (butuh koneksi
+/// internet saat dibuka); mengetuk ikon salin di kanan menyalin URL ke papan
+/// klip agar tetap bisa dipakai kapan saja.
 class SupportDeveloperScreen extends StatelessWidget {
+  static const urlSaweria = 'https://saweria.co/mippp';
   static const urlKofi = 'https://ko-fi.com/mipmipp';
   static const urlGithub = 'https://github.com/Codift05';
   static const urlRepo = 'https://github.com/Codift05/penny-native';
 
   const SupportDeveloperScreen({super.key});
 
+  Future<void> _buka(BuildContext context, String url, String label) async {
+    HapticFeedback.selectionClick();
+    var terbuka = false;
+    try {
+      terbuka = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      terbuka = false;
+    }
+    if (!terbuka && context.mounted) {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!context.mounted) return;
+      _pesan(context, 'Gagal membuka peramban. $label disalin ke papan klip.');
+    }
+  }
+
   Future<void> _salin(BuildContext context, String url, String label) async {
     await Clipboard.setData(ClipboardData(text: url));
     HapticFeedback.lightImpact();
     if (!context.mounted) return;
+    _pesan(context, '$label disalin ke papan klip.');
+  }
+
+  void _pesan(BuildContext context, String teks) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$label disalin ke papan klip.'),
+          content: Text(teks),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.inkDeep,
           duration: const Duration(seconds: 2),
@@ -114,7 +140,7 @@ class SupportDeveloperScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           const Text(
-                            'Penny dibuat untuk pencatatan keuangan harian yang ringan, cepat, dan sepenuhnya lokal di perangkatmu. Kalau aplikasi ini membantu, kamu bisa traktir kopi lewat Ko-fi atau beri bintang di GitHub.',
+                            'Penny dibuat untuk pencatatan keuangan harian yang ringan, cepat, dan sepenuhnya lokal di perangkatmu. Kalau aplikasi ini membantu, kamu bisa dukung lewat Saweria, Ko-fi, atau beri bintang di GitHub.',
                             style: TextStyle(
                               color: AppColors.onDark,
                               fontSize: 13,
@@ -136,11 +162,20 @@ class SupportDeveloperScreen extends StatelessWidget {
                         children: [
                           _barisTautan(
                             context,
+                            ikon: IconsaxPlusLinear.heart,
+                            judul: 'Saweria',
+                            subjudul: 'saweria.co/mippp',
+                            url: urlSaweria,
+                            labelSalin: 'Tautan Saweria',
+                          ),
+                          const Divider(height: 1, color: AppColors.line),
+                          _barisTautan(
+                            context,
                             ikon: IconsaxPlusLinear.coffee,
                             judul: 'Traktir kopi (Ko-fi)',
                             subjudul: 'ko-fi.com/mipmipp',
-                            onTap: () =>
-                                _salin(context, urlKofi, 'Tautan Ko-fi'),
+                            url: urlKofi,
+                            labelSalin: 'Tautan Ko-fi',
                           ),
                           const Divider(height: 1, color: AppColors.line),
                           _barisTautan(
@@ -148,8 +183,8 @@ class SupportDeveloperScreen extends StatelessWidget {
                             ikon: IconsaxPlusLinear.user,
                             judul: 'GitHub Developer',
                             subjudul: 'github.com/Codift05',
-                            onTap: () =>
-                                _salin(context, urlGithub, 'Tautan GitHub'),
+                            url: urlGithub,
+                            labelSalin: 'Tautan GitHub',
                           ),
                           const Divider(height: 1, color: AppColors.line),
                           _barisTautan(
@@ -157,8 +192,8 @@ class SupportDeveloperScreen extends StatelessWidget {
                             ikon: IconsaxPlusLinear.code,
                             judul: 'Repositori Penny',
                             subjudul: 'github.com/Codift05/penny-native',
-                            onTap: () =>
-                                _salin(context, urlRepo, 'Tautan repositori'),
+                            url: urlRepo,
+                            labelSalin: 'Tautan repositori',
                           ),
                           const Divider(height: 1, color: AppColors.line),
                           Padding(
@@ -221,14 +256,20 @@ class SupportDeveloperScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () =>
-                          _salin(context, urlKofi, 'Tautan Ko-fi'),
+                          _buka(context, urlSaweria, 'Tautan Saweria'),
                       child: const Text(
-                        'Salin tautan Ko-fi',
+                        'Dukung lewat Saweria',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ketuk baris untuk membuka di peramban (butuh internet), atau ketuk ikon salin di kanan.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.muted, fontSize: 11.5),
                     ),
                   ],
                 ),
@@ -245,15 +286,66 @@ class SupportDeveloperScreen extends StatelessWidget {
     required IconData ikon,
     required String judul,
     required String subjudul,
-    required VoidCallback onTap,
-  }) => Pressable(
-    semanticLabel: 'Salin $judul',
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          Container(
+    required String url,
+    required String labelSalin,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Pressable(
+            semanticLabel: 'Buka $judul',
+            onTap: () => _buka(context, url, labelSalin),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(ikon, size: 17, color: AppColors.ink),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          judul,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subjudul,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Pressable(
+          semanticLabel: 'Salin $judul',
+          onTap: () => _salin(context, url, labelSalin),
+          child: Container(
             width: 34,
             height: 34,
             alignment: Alignment.center,
@@ -261,34 +353,14 @@ class SupportDeveloperScreen extends StatelessWidget {
               color: AppColors.surfaceAlt,
               shape: BoxShape.circle,
             ),
-            child: Icon(ikon, size: 17, color: AppColors.ink),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  judul,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subjudul,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ],
+            child: const Icon(
+              IconsaxPlusLinear.copy,
+              size: 16,
+              color: AppColors.inkSoft,
             ),
           ),
-          const Icon(IconsaxPlusLinear.copy, size: 16, color: AppColors.muted),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

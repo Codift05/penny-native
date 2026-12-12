@@ -30,7 +30,7 @@ dengan pesan yang jelas.
 
 Flutter + Material 3 · `sqflite` · `google_fonts` (Poppins, dibundel lokal,
 `allowRuntimeFetching = false`) · `iconsax_plus` · `flutter_animate` ·
-`skeletonizer` · `pdf` · `path_provider` · `open_filex`.
+`skeletonizer` · `pdf` · `path_provider` · `open_filex` · `url_launcher`.
 
 ## Peta folder (`app/lib`)
 
@@ -75,7 +75,7 @@ atau layar penuh.
 | **Transaksi** | Dimuat **per halaman** (40 baris, keyset) dan dibangun malas (`SliverList.builder`): halaman berikut dimuat 800 px sebelum ujung, cari dengan jeda ketik 250 ms dan dikerjakan di SQL. Saat saringan berubah, hasil lama tetap tampil sampai hasil baru siap (tanpa kedipan); spinner hanya di pemuatan pertama dan saat menambah halaman. Total hari = pengeluaran saja. Judul saja, tanpa baris ringkasan abu (dipindah ke Analitik atas permintaan user). Kolom cari + tombol saring bundar (ink bila ada saringan aktif) yang membuka lembar bawah: judul + "Atur ulang" (bila ada saringan), bagian Kategori (6 chip berikon dalam kisi 3 x 2 berlebar sama, tanpa chip Semua; ketuk lagi untuk melepas), bagian Metode (baris "Hanya QRIS" dengan sakelar), tombol lime Selesai. Saringan aktif tampil sebagai chip ink dengan ikon silang untuk melepas. Daftar: satu kartu per tanggal, total hari hanya bila transaksinya lebih dari satu. Baris: logo/ikon, merchant, "metode · jam", nominal tanpa tanda minus (pemasukan "+" hijau); label "keinginan" hanya di detail dan Analitik |
 | **Analitik** | Mengikuti `docs/Referensi/Refrensi Analytic bar.png`. Di bawah judul: baris abu "Siklus ini · Rp X keluar · N transaksi" (total pengeluaran siklus + `jumlahTransaksiSiklus`). Kartu hero gradasi lime (lime pucat ke lime): "Pengeluaran 7 hari", total 30 px, "naik/turun x% dari 7 hari sebelumnya" (disembunyikan bila minggu lalu 0), 7 batang putih transparan per hari (hari ini lebih pekat, label tebal). Dua kotak angka 22 px: % pengeluaran lewat QRIS (+ jumlah transaksi) dan % masuk keinginan (+ nominal). Kartu "Kategori teratas": bar horizontal `forestCard` di atas `surfaceAlt`, persen + nominal. Donut, kartu hitam QRIS, dan catatan kaki dibuang |
 | **Dompet & atur** | Kebalikan Beranda (permintaan user, supaya tidak monoton): latar terang `bg` di seluruh layar, judul ink, lalu `TumpukanDompet` hijau yang sama (strip lime memuat total semua dompet, jadi tidak ada angka total terpisah; kartu ini satu-satunya elemen gelap), lalu daftar dompet (satu kartu bergaris pemisah; ketuk = `DompetSheet` ubah nama/jenis/koreksi saldo/hapus, baris "Tambah dompet"), target anggaran (bisa diubah: nominal + tanggal mulai siklus), preset, **Kategori** (ketuk = `KategoriSheet` ganti nama/hapus, "Tambah kategori"; nama ganda dan "Pemasukan" ditolak), Export PDF/CSV, Cadangkan, Pulihkan. Hapus selalu dua ketukan |
-| **Dukung developer** | Dibuka dari ketuk avatar profil di kanan atas Beranda (`SupportDeveloperScreen`). Latar terang `bg`, judul dikunci di atas, satu kartu gelap `inkDeep` berisi info pembuat (`Codift05`), satu kartu putih bergaris pemisah berisi tautan Ko-fi (`ko-fi.com/mipmipp`), GitHub (`github.com/Codift05`), repositori (`github.com/Codift05/penny-native`), dan lisensi MIT; ketuk baris atau tombol lime menyalin URL ke papan klip (tetap 100% offline) |
+| **Dukung developer** | Dibuka dari ketuk avatar profil di kanan atas Beranda (`SupportDeveloperScreen`). Latar terang `bg`, judul dikunci di atas, satu kartu gelap `inkDeep` berisi info pembuat (`Codift05`), satu kartu putih bergaris pemisah berisi tautan Saweria (`saweria.co/mippp`), Ko-fi (`ko-fi.com/mipmipp`), GitHub (`github.com/Codift05`), repositori (`github.com/Codift05/penny-native`), dan lisensi MIT; ketuk baris membuka tautan di peramban bawaan (`url_launcher`, butuh internet saat dibuka; otomatis salin bila gagal), ketuk ikon salin di kanan menyalin URL ke papan klip |
 
 ## Input kilat (< 5 detik)
 
@@ -237,10 +237,12 @@ terasa.
 - 2026-12-12 — **Halaman Dukung developer dari avatar profil Beranda.**
   Menambahkan `SupportDeveloperScreen` (`features/beranda/support_developer_screen.dart`),
   dibuka dengan mengetuk `AvatarAnonim` di kanan atas Beranda. Menampilkan
-  profil pembuat (`Codift05`), tautan Ko-fi (`ko-fi.com/mipmipp`), GitHub
-  (`github.com/Codift05`), repositori (`github.com/Codift05/penny-native`),
-  dan lisensi MIT; mengetuk baris atau tombol menyalin tautan ke papan klip
-  (tanpa panggilan jaringan). Tes baru di `test/layar_test.dart` (total 168 tes).
+  profil pembuat (`Codift05`), tautan Saweria (`saweria.co/mippp`), Ko-fi
+  (`ko-fi.com/mipmipp`), GitHub (`github.com/Codift05`), repositori
+  (`github.com/Codift05/penny-native`), dan lisensi MIT; ketuk baris membuka
+  tautan langsung di peramban bawaan lewat `url_launcher` (dengan fallback
+  salin bila gagal), dan tombol ikon salin di kanan tetap menyalin ke papan
+  klip. Tes baru di `test/layar_test.dart` (total 168 tes).
 
 - 2026-12-12 — **Penataan ulang Catat & Detail Transaksi (ringkas, kisi logo 4 kolom).**
   - Menambahkan `PilihLogoMerchantSheet` (`core/widgets/pilih_logo_merchant_sheet.dart`):
