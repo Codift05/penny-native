@@ -447,6 +447,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
             // Merchant pilihan user bila ada; kalau belum, nama preset
             // seperti sebelumnya supaya riwayat tetap punya keterangan.
             merchantAwal: merchant.isNotEmpty ? merchant : label,
+            kategoriAwal: p['kategori'] as String?,
+            metodeAwal: p['metode'] as String?,
+            wantAwal: ((p['is_want'] as num?)?.toInt() ?? 0) == 1,
           ),
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
