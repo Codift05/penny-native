@@ -235,6 +235,23 @@ terasa.
 
 ## Changelog
 
+- 2026-12-13 — **Paket animasi UX halus di Beranda, Analitik, Transaksi, dan Catat.**
+  - Menambahkan widget `AngkaBergerak` (`core/widgets/angka_bergerak.dart`,
+    `kEaseOut`, mematikan animasi otomatis bila `disableAnimations` aktif)
+    untuk angka yang meluncur mulus saat berubah tanpa menghitung dari nol saat
+    pertama kali dipasang.
+  - **Beranda**: angka `Sisa jatah hari ini` meluncur mulus dengan
+    `AngkaBergerak`.
+  - **Analitik**: koreografi masuk kartu berurutan (520 ms), batang 7 hari
+    tumbuh halus dari bawah dan **bisa diketuk** untuk memunculkan pil nominal
+    harian di pojok kanan atas kartu hero, `AngkaBergerak` di total 7 hari dan
+    % QRIS / % keinginan, bar kategori terisi mulus dari kiri ke kanan, serta
+    transisi geser-fade saat berpindah bulan (`< Bulan Tahun >`).
+  - **Transaksi**: transisi geser-fade pada label pemilih bulan dan
+    `AngkaBergerak` pada total keluar bulanan.
+  - **Catat (`QuickAddSheet`)**: tombol **Simpan** berubah sebentar (220 ms)
+    menjadi centang hijau **Tersimpan** + haptic sebelum lembar menutup.
+
 - 2026-12-13 — **Desain ulang Onboarding lebih bersih & minimalis (anti AI-slop).**
   - Mengubah `OnboardingScreen` dari kartu 3 poin berlatar gelap menjadi kanvas
     putih bersih (`surface`) dengan sapuan atmosfer hijau lembut di kanan atas,

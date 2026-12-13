@@ -80,6 +80,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   late String _accountId = PennyDatabase.akunUntuk(_metode);
   late bool _want = widget.wantAwal ?? false;
   bool _menyimpan = false;
+  bool _tersimpan = false;
   bool _masuk = false;
 
   int get _nominal => int.tryParse(_angka) ?? 0;
@@ -373,6 +374,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       'sumber': widget.sumber ?? 'manual',
       'created_at': DateTime.now().toIso8601String(),
     });
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!kurangi) {
+      setState(() => _tersimpan = true);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+    }
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -436,10 +444,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   width: double.infinity,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: _nominal > 0
+                      backgroundColor: _tersimpan
+                          ? AppColors.green
+                          : _nominal > 0
                           ? AppColors.lime
                           : AppColors.line,
-                      foregroundColor: _nominal > 0
+                      foregroundColor: _tersimpan
+                          ? Colors.white
+                          : _nominal > 0
                           ? AppColors.ink
                           : AppColors.muted,
                       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -448,12 +460,33 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       ),
                     ),
                     onPressed: _nominal > 0 ? _simpan : null,
-                    child: Text(
-                      _menyimpan ? 'Menyimpan' : 'Simpan',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      switchInCurve: kEaseOut,
+                      child: _tersimpan
+                          ? const Row(
+                              key: ValueKey('ok'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(IconsaxPlusBold.tick_circle, size: 18),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Tersimpan',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              _menyimpan ? 'Menyimpan' : 'Simpan',
+                              key: ValueKey(_menyimpan ? 'save' : 'idle'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
                     ),
                   ),
                 ),

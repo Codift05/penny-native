@@ -9,6 +9,7 @@ import '../../core/storage/transaksi_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/kategori.dart';
 import '../../core/util/rupiah.dart';
+import '../../core/widgets/angka_bergerak.dart';
 import '../../core/widgets/pressable.dart';
 import 'detail_transaksi_sheet.dart';
 import 'transaksi_tile.dart';
@@ -31,6 +32,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   String? _kategori;
   bool _hanyaQris = false;
   DateTime? _bulan = DateTime(DateTime.now().year, DateTime.now().month);
+  int _arahBulan = 1;
   RingkasanBulan? _ringkasBulan;
   List<Kategori> _daftarKategori = const [];
 
@@ -512,7 +514,10 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
         (baru.year == kini.year && baru.month > kini.month)) {
       return;
     }
-    _ubahSaringan(() => _bulan = baru);
+    _ubahSaringan(() {
+      _arahBulan = delta >= 0 ? 1 : -1;
+      _bulan = baru;
+    });
   }
 
   static String _labelBulan(DateTime b) {
@@ -560,13 +565,31 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  child: ClipRect(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: kEaseOut,
+                      switchOutCurve: kEaseOut,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: Offset(_arahBulan * 0.16, 0),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        key: ValueKey(label),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -645,7 +668,11 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(rupiah(r.keluar), style: numStyle(size: 19)),
+                    AngkaBergerak(
+                      nilai: r.keluar,
+                      format: rupiah,
+                      style: numStyle(size: 19),
+                    ),
                   ],
                 ),
               ),

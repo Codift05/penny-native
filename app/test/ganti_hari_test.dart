@@ -67,6 +67,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 250)),
     );
     await t.pump();
+    await t.pump(const Duration(milliseconds: 420));
 
     // 23 Des: sisa 9 hari, sisa anggaran 975 rb -> jatah baru 108 rb, transaksi hari ini kosong.
     expect(find.text('Rabu, 23 Des'), findsOneWidget);
@@ -104,6 +105,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 250)),
     );
     await t.pump();
+    await t.pump(const Duration(milliseconds: 420));
 
     expect(find.text('Rabu, 23 Des'), findsOneWidget);
     expect(find.text('Rp 108.000'), findsOneWidget);

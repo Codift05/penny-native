@@ -9,6 +9,7 @@ import '../../core/storage/master_repository.dart';
 import '../../core/storage/penny_database.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/rupiah.dart';
+import '../../core/widgets/angka_bergerak.dart';
 import '../../core/widgets/avatar_anonim.dart';
 import '../../core/widgets/gambar_merchant.dart';
 import '../../core/widgets/tumpukan_dompet.dart';
@@ -452,8 +453,9 @@ class _BerandaScreenState extends State<BerandaScreen>
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    rupiah(r.sisaHariIni.abs()),
+                  child: AngkaBergerak(
+                    nilai: r.sisaHariIni.abs(),
+                    format: rupiah,
                     // w500, bukan w600: pada 38 px w600 terasa terlalu tebal
                     // (permintaan user).
                     style: numStyle(
