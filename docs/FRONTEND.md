@@ -235,6 +235,15 @@ terasa.
 
 ## Changelog
 
+- 2026-12-13 — **Auto-refresh jatah harian setiap berganti hari (00:00 & resume aplikasi).**
+  - `BerandaScreen` kini memasang `WidgetsBindingObserver` dan timer tengah
+    malam (`00:00:01`) sehingga saat berganti hari (baik ketika aplikasi tetap
+    terbuka lewat tengah malam maupun saat dibuka kembali dari background di
+    hari baru), tanggal, salam, **Sisa jatah hari ini**, sisa hari siklus, dan
+    daftar **Transaksi hari ini** langsung dihitung ulang dan disegarkan
+    otomatis (termasuk memicu `notifyChanged()` agar layar lain ikut segar).
+  - Tes baru di `test/ganti_hari_test.dart` (total 175 tes).
+
 - 2026-12-13 — **Layar Onboarding satu halaman khusus pemakaian pertama kali.**
   - Menambahkan `OnboardingScreen` (`features/onboarding/onboarding_screen.dart`):
     satu layar ringkas berlatar `forest` dengan ikon Panda Penny (`assets/icon/`

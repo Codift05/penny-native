@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
@@ -28,25 +30,80 @@ import 'support_developer_screen.dart';
 /// avatar di kanan, tidak ada deretan empat tombol bundar dalam kartu putih,
 /// dan kartu dompet bukan kartu kredit. Jangan kembalikan susunan itu.
 class BerandaScreen extends StatefulWidget {
-  const BerandaScreen({super.key});
+  /// Pengganti jam untuk pengujian; di aplikasi selalu memakai `DateTime.now`.
+  final DateTime Function()? kini;
+
+  const BerandaScreen({super.key, this.kini});
 
   @override
   State<BerandaScreen> createState() => _BerandaScreenState();
 }
 
-class _BerandaScreenState extends State<BerandaScreen> {
+class _BerandaScreenState extends State<BerandaScreen>
+    with WidgetsBindingObserver {
   final _db = PennyDatabase.instance;
+  late DateTime _hariAktif;
+  Timer? _timerGantiHari;
+
+  DateTime _waktuKini() => widget.kini?.call() ?? DateTime.now();
+
+  static DateTime _kunciHari(DateTime d) => DateTime(d.year, d.month, d.day);
 
   @override
   void initState() {
     super.initState();
+    _hariAktif = _kunciHari(_waktuKini());
+    WidgetsBinding.instance.addObserver(this);
     _db.changeTick.addListener(_segarkan);
+    _jadwalkanGantiHari();
   }
 
   @override
   void dispose() {
+    _timerGantiHari?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _db.changeTick.removeListener(_segarkan);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _cekGantiHari();
+    }
+  }
+
+  /// Jadwalkan penyegaran otomatis tepat lewat tengah malam (00:00:01) supaya
+  /// jatah harian, sisa hari siklus, tanggal, dan daftar transaksi hari ini
+  /// langsung berganti tanpa perlu menutup aplikasi.
+  void _jadwalkanGantiHari() {
+    _timerGantiHari?.cancel();
+    final kini = _waktuKini();
+    final besok = DateTime(kini.year, kini.month, kini.day + 1);
+    final tunggu = besok.difference(kini) + const Duration(seconds: 1);
+    _timerGantiHari = Timer(tunggu, _saatGantiHari);
+  }
+
+  void _saatGantiHari() {
+    if (!mounted) return;
+    _hariAktif = _kunciHari(_waktuKini());
+    _jadwalkanGantiHari();
+    _db.notifyChanged();
+  }
+
+  void _cekGantiHari() {
+    if (!mounted) return;
+    final hariBaru = _kunciHari(_waktuKini());
+    _jadwalkanGantiHari();
+    if (hariBaru != _hariAktif) {
+      _hariAktif = hariBaru;
+      // Menyegarkan Beranda sekaligus layar lain (Analitik/Transaksi/Dompet)
+      // jika aplikasi dibuka kembali di hari yang baru dari background.
+      _db.notifyChanged();
+    } else {
+      // Segarkan teks salam (pagi/siang/sore/malam) tanpa query ulang.
+      setState(() {});
+    }
   }
 
   /// Data disimpan, bukan dibuat di `build`. Dulu `future: _muat()` ada di
@@ -60,16 +117,17 @@ class _BerandaScreenState extends State<BerandaScreen> {
   });
 
   Future<_Data> _muat() async {
-    final kini = DateTime.now();
-    final awalHari = DateTime(kini.year, kini.month, kini.day);
+    final kini = _waktuKini();
+    final awalHari = _kunciHari(kini);
+    final besok = awalHari.add(const Duration(days: 1));
     return _Data(
-      ringkasan: await PennyEngine.instance.ringkasanHariIni(),
+      ringkasan: await PennyEngine.instance.ringkasanHariIni(kini),
       dompet: await MasterRepository.instance.dompet(),
       preset: await MasterRepository.instance.preset(),
       hariIni: await _db.db.query(
         'transactions',
-        where: 'created_at >= ?',
-        whereArgs: [awalHari.toIso8601String()],
+        where: 'created_at >= ? AND created_at < ?',
+        whereArgs: [awalHari.toIso8601String(), besok.toIso8601String()],
         orderBy: 'created_at DESC',
       ),
     );
@@ -298,7 +356,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   /// Tanggal sebagai baris utama, salam kecil di atasnya, avatar di kanan.
   Widget _sapaan(RingkasanHarian r) {
-    final kini = DateTime.now();
+    final kini = _waktuKini();
     final jam = kini.hour;
     final salam = jam < 11
         ? 'Selamat pagi'
