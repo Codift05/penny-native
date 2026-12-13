@@ -238,9 +238,12 @@ terasa.
 - 2026-12-13 — **Desain ulang Onboarding lebih bersih & minimalis (anti AI-slop).**
   - Mengubah `OnboardingScreen` dari kartu 3 poin berlatar gelap menjadi kanvas
     putih bersih (`surface`) dengan sapuan atmosfer hijau lembut di kanan atas,
-    ikon Panda Penny terpusat (164 px), judul `"Selamat datang di Penny"`,
+    ikon Panda Penny terpusat (124 px), judul `"Selamat datang di Penny"`,
     subtitle singkat 2 baris, tombol pil lime **Lanjut**, dan catatan kecil
     `"Data tersimpan lokal di perangkat, tanpa akun."`.
+  - Menambahkan koreografi masuk berurutan 620 ms (`kEaseOut`, fade + geser
+    halus + scale logo 0,88 -> 1,0, menghormati `disableAnimations`) serta
+    transisi masuk ke Beranda dengan fade + scale 380 ms.
 
 - 2026-12-13 — **Auto-refresh jatah harian setiap berganti hari (00:00 & resume aplikasi).**
   - `BerandaScreen` kini memasang `WidgetsBindingObserver` dan timer tengah
