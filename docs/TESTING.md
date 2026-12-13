@@ -16,7 +16,7 @@ Satu berkas saja: `XDG_CONFIG_HOME=/tmp flutter test --no-pub test/performa_test
 
 ## Hasil terakhir
 
-**12 Des 2026: 171 tes, 171 lulus, 0 gagal.** `flutter analyze` bersih.
+**13 Des 2026: 172 tes, 172 lulus, 0 gagal.** `flutter analyze` bersih.
 Dijalankan penuh beberapa kali berturut-turut (tidak ada tes yang kadang gagal).
 
 Perbarui baris ini setiap kali jumlah tes berubah.
@@ -31,7 +31,7 @@ Perbarui baris ini setiap kali jumlah tes berubah.
 | `migrasi_v3_test.dart` | 1 | Migrasi v2 -> v4: kolom `presets.merchant` dan indeks v4 |
 | `transaksi_repository_test.dart` | 12 | Pagination keyset: 40/40/20 tanpa ganda/terlewat, waktu kembar, transaksi baru saat menggulir, cari (huruf besar/kecil, `%` dan `_`), saring kategori/QRIS |
 | `performa_test.dart` | 10 | Laju respon dengan **20.000 transaksi**: halaman pertama/jauh, cari, menggulir sampai habis, angka Beranda dan Analitik, rencana query memakai indeks, plus cache `cariLogoMerchant` (10.000 panggilan < 25 ms) |
-| `transaksi_gulir_test.dart` | 8 | Layar Transaksi: hanya baris terlihat yang dibangun, muat halaman saat menggulir, cari transaksi lama, ketikan cepat, segar saat data berubah, judul tetap di atas, penggabungan hari terbelah di batas halaman tanpa judul ganda |
+| `transaksi_gulir_test.dart` | 9 | Layar Transaksi: hanya baris terlihat yang dibangun, muat halaman saat menggulir (`Semua`), ringkasan bulan & pindah bulan, cari transaksi lama lintas bulan, ketikan cepat, segar saat data berubah, judul tetap di atas, penggabungan hari terbelah tanpa judul ganda |
 | `transaksi_saring_test.dart` | 2 | Lembar Saring (pilih/lepas kategori), tanpa tanda minus |
 | `quick_add_test.dart` | 10 | Catat: numpad, Simpan nonaktif di Rp 0, simpan + saldo, **pemasukan**, ganti Keluar/Masuk, pilih kategori, batas 12 digit, opsi lengkap (merchant, metode, keinginan, dompet tambahan), pra-isi preset, ketuk logo merchant & sinkronisasi 2-arah metode–dompet |
 | `detail_transaksi_test.dart` | 3 | Ubah nominal/merchant (saldo dikoreksi), nominal 0 ditolak, hapus dengan Batal/Hapus |

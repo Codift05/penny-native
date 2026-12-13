@@ -72,8 +72,8 @@ atau layar penuh.
 | Layar | Isi |
 |---|---|
 | **Beranda** | Komposisi sengaja **berbeda** dari `docs/Referensi/Refrensi 1.png` (permintaan user, takut plagiasi). Zona forest: salam kecil + tanggal di kiri, avatar di kanan; angka **Sisa jatah hari ini** rata kiri dengan baris "dari {jatah harian} · N hari lagi" (dari mesin) dan pil lime **Catat** di kanan bawahnya; tumpukan kartu dompet (lihat bawah). Lembar abu bersudut bulat: tiga ubin putih persegi terpisah (ikon kiri atas, label kiri bawah) **dikunci di atas** sehingga tidak ikut tergulir, lalu di bawahnya area gulir berisi Transaksi hari ini dan Pengeluaran rutin sebagai pil satu baris (logo, nama, nominal). Jangan kembalikan angka di tengah, avatar di kiri, atau empat tombol bundar dalam satu kartu |
-| **Transaksi** | Dimuat **per halaman** (40 baris, keyset) dan dibangun malas (`SliverList.builder`): halaman berikut dimuat 800 px sebelum ujung, cari dengan jeda ketik 250 ms dan dikerjakan di SQL. Saat saringan berubah, hasil lama tetap tampil sampai hasil baru siap (tanpa kedipan); spinner hanya di pemuatan pertama dan saat menambah halaman. Total hari = pengeluaran saja. Judul saja, tanpa baris ringkasan abu (dipindah ke Analitik atas permintaan user). Kolom cari + tombol saring bundar (ink bila ada saringan aktif) yang membuka lembar bawah: judul + "Atur ulang" (bila ada saringan), bagian Kategori (6 chip berikon dalam kisi 3 x 2 berlebar sama, tanpa chip Semua; ketuk lagi untuk melepas), bagian Metode (baris "Hanya QRIS" dengan sakelar), tombol lime Selesai. Saringan aktif tampil sebagai chip ink dengan ikon silang untuk melepas. Daftar: satu kartu per tanggal, total hari hanya bila transaksinya lebih dari satu. Baris: logo/ikon, merchant, "metode · jam", nominal tanpa tanda minus (pemasukan "+" hijau); label "keinginan" hanya di detail dan Analitik |
-| **Analitik** | Mengikuti `docs/Referensi/Refrensi Analytic bar.png`. Di bawah judul: baris abu "Siklus ini · Rp X keluar · N transaksi" (total pengeluaran siklus + `jumlahTransaksiSiklus`). Kartu hero gradasi lime (lime pucat ke lime): "Pengeluaran 7 hari", total 30 px, "naik/turun x% dari 7 hari sebelumnya" (disembunyikan bila minggu lalu 0), 7 batang putih transparan per hari (hari ini lebih pekat, label tebal). Dua kotak angka 22 px: % pengeluaran lewat QRIS (+ jumlah transaksi) dan % masuk keinginan (+ nominal). Kartu "Kategori teratas": bar horizontal `forestCard` di atas `surfaceAlt`, persen + nominal. Donut, kartu hitam QRIS, dan catatan kaki dibuang |
+| **Transaksi** | Dimuat **per halaman** (40 baris, keyset) dan dibangun malas (`SliverList.builder`): halaman berikut dimuat 800 px sebelum ujung, cari dengan jeda ketik 250 ms di SQL (lintas bulan saat mencari). **Bawaan tersaring per bulan** dengan pemilih `< Bulan Tahun >` + tombol **`Semua`** (dikunci di atas bersama kolom cari & tombol saring) dan **kartu ringkasan bulan** (total keluar, rata-rata/hari, jumlah transaksi, hari belanja, pemasukan). Daftar di bawahnya menampilkan rincian per tanggal dengan **total pengeluaran setiap hari** selalu tampil. Tombol saring membuka lembar bawah (Kategori 3 x 2, Hanya QRIS, Atur ulang, Selesai) |
+| **Analitik** | Mengikuti `docs/Referensi/Refrensi Analytic bar.png`, kini dengan **pemilih bulan** (`< Bulan Tahun >`) dikunci di atas + ringkasan total keluar, jumlah transaksi, dan rata-rata harian bulan tersebut. Kartu hero gradasi lime ("Pengeluaran 7 hari"), dua kotak angka (% QRIS dan % keinginan), kartu "Kategori teratas", lalu kartu **"Rincian per hari"** (total dan jumlah transaksi tiap tanggal di bulan yang dipilih) |
 | **Dompet & atur** | Kebalikan Beranda (permintaan user, supaya tidak monoton): latar terang `bg` di seluruh layar, judul ink, lalu `TumpukanDompet` hijau yang sama (strip lime memuat total semua dompet, jadi tidak ada angka total terpisah; kartu ini satu-satunya elemen gelap), lalu daftar dompet (satu kartu bergaris pemisah; ketuk = `DompetSheet` ubah nama/jenis/koreksi saldo/hapus, baris "Tambah dompet"), target anggaran (bisa diubah: nominal + tanggal mulai siklus), preset, **Kategori** (ketuk = `KategoriSheet` ganti nama/hapus, "Tambah kategori"; nama ganda dan "Pemasukan" ditolak), Export PDF/CSV, Cadangkan, Pulihkan. Hapus selalu dua ketukan |
 | **Dukung developer** | Dibuka dari ketuk avatar profil di kanan atas Beranda (`SupportDeveloperScreen`). Latar terang `bg`, judul dikunci di atas, satu kartu gelap `inkDeep` berisi info pembuat (`Codift05`), satu kartu putih bergaris pemisah berisi tautan Saweria (`saweria.co/mippp`), Ko-fi (`ko-fi.com/mipmipp`), GitHub (`github.com/Codift05`), repositori (`github.com/Codift05/penny-native`), dan lisensi MIT; ketuk baris membuka tautan di peramban bawaan (`url_launcher`, butuh internet saat dibuka; otomatis salin bila gagal), ketuk ikon salin di kanan menyalin URL ke papan klip |
 
@@ -233,6 +233,21 @@ terasa.
 - Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-13 — **Rekap per bulan + rincian per hari di Transaksi & Analitik.**
+  - `TransaksiRepository`: menambah filter `bulan` di `halaman()` (memakai
+    indeks waktu) dan `ringkasanBulan(bulan)`.
+  - `PennyEngine`: menambah `rekapBulan(bulan)` (total keluar/masuk, rata-rata
+    harian, QRIS, kebutuhan vs keinginan, kategori teratas, rincian harian, dan
+    grafik 14 hari per bulan).
+  - `TransaksiScreen`: bawaan menampilkan bulan berjalan dengan pemilih
+    `< Bulan Tahun >` + tombol `Semua`, kartu ringkasan bulan (total keluar +
+    rata-rata/hari), dan total pengeluaran setiap hari selalu tampil di header
+    tanggal. Pencarian teks tetap lintas bulan.
+  - `AnalitikScreen`: menambah pemilih `< Bulan Tahun >` dan kartu **Rincian per
+    hari** di bawah Kategori teratas.
+  - Tes diperbarui & ditambah di `transaksi_gulir_test` dan `layar_test` (total
+    172 tes).
 
 - 2026-12-12 — **Ketuk Sisa jatah hari ini di Beranda untuk langsung atur anggaran.**
   - Mengekstrak `AnggaranSheet` (`features/dompet/anggaran_sheet.dart`) yang

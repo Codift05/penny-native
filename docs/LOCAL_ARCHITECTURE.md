@@ -39,14 +39,16 @@ Indeks (skema v4): `idx_tx_waktu`, `idx_tx_tipe`, `idx_tx_waktu_id`
 (`CREATE INDEX IF NOT EXISTS`), diuji `test/migrasi_v3_test.dart`.
 
 **Daftar per halaman** (`core/storage/transaksi_repository.dart`):
-`TransaksiRepository.halaman({cari, kategori, hanyaQris, setelah, batas})`.
+`TransaksiRepository.halaman({cari, kategori, hanyaQris, bulan, setelah, batas})`
+dan `ringkasanBulan(bulan)`.
 Keyset, bukan OFFSET: halaman berikutnya `WHERE created_at < ? OR
 (created_at = ? AND id < ?)` dari baris terakhir, urut `created_at DESC, id
-DESC`, memakai `idx_tx_waktu_id` tanpa pengurutan sementara. Cari (LIKE
-dengan ESCAPE, tak peka huruf, di merchant/kategori/catatan) dan saring di
-SQL. Ambil `batas + 1` baris untuk tahu `masihAda` tanpa COUNT. Ukuran
-halaman 40. Diuji `transaksi_repository_test` dan `performa_test` (20.000
-transaksi: halaman < 2 ms, Beranda ~5 ms, Analitik ~11 ms di mesin uji).
+DESC`, memakai `idx_tx_waktu_id` tanpa pengurutan sementara. Filter `bulan`
+memakai rentang `[awalBulan, awalBulanBerikut)` di SQL; saat `cari` terisi,
+pencarian tetap lintas bulan. Ambil `batas + 1` baris untuk tahu `masihAda`
+tanpa COUNT. Ukuran halaman 40. Diuji `transaksi_repository_test` dan
+`performa_test` (20.000 transaksi: halaman < 2 ms, Beranda ~5 ms, Analitik ~11
+ms di mesin uji).
 
 **Pemasukan** dari lembar Catat: `tipe = income`, `kategori =
 kKategoriPemasukan` ('Pemasukan', bukan kategori belanja), `metode =
@@ -131,7 +133,9 @@ Fungsi lain di engine: `tren7Hari`, `qrisSiklus`, `rataRataHarian`,
 (daftar total pengeluaran per hari, hari ini terakhir, satu query GROUP BY
 tanggal; dipakai grafik Analitik untuk 14 hari = minggu ini + minggu lalu).
 `jumlahTransaksiSiklus()`: banyaknya transaksi (masuk dan keluar) dalam siklus
-berjalan, dipakai baris ringkasan di bawah judul Analitik.
+berjalan. `rekapBulan(bulan)`: ringkasan lengkap satu bulan kalender (total
+keluar/masuk, rata-rata harian, QRIS, kebutuhan vs keinginan, kategori teratas,
+rincian pengeluaran per hari, dan 14 hari untuk grafik batang Analitik).
 
 ## 4. Export & cadangan
 
