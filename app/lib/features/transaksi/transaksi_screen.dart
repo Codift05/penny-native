@@ -30,6 +30,8 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   String _query = '';
   String? _kategori;
   bool _hanyaQris = false;
+  DateTime? _bulan = DateTime(DateTime.now().year, DateTime.now().month);
+  RingkasanBulan? _ringkasBulan;
   List<Kategori> _daftarKategori = const [];
 
   /// Baris yang sudah dimuat, terbaru dulu. Bertambah per halaman saat
@@ -99,17 +101,25 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   Future<void> _muatUlang({int sebanyak = 0}) async {
     final gen = ++_generasi;
     setState(() => _memuat = true);
+    // Saat sedang mencari teks, pindai seluruh riwayat lintas bulan supaya
+    // transaksi lama tetap ketemu.
+    final bulanAktif = _query.trim().isNotEmpty ? null : _bulan;
     final h = await _repo.halaman(
       cari: _query,
       kategori: _kategori,
       hanyaQris: _hanyaQris,
+      bulan: bulanAktif,
       batas: sebanyak > TransaksiRepository.ukuranHalaman
           ? sebanyak
           : TransaksiRepository.ukuranHalaman,
     );
+    final ringkas = bulanAktif == null
+        ? null
+        : await _repo.ringkasanBulan(bulanAktif);
     if (!mounted || gen != _generasi) return;
     setState(() {
       _baris = h.baris;
+      _ringkasBulan = ringkas;
       _masihAda = h.masihAda;
       _memuat = false;
       _sudahDimuat = true;
@@ -121,10 +131,12 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     if (_memuat || !_masihAda || _baris.isEmpty) return;
     final gen = _generasi;
     setState(() => _memuat = _memuatLagi = true);
+    final bulanAktif = _query.trim().isNotEmpty ? null : _bulan;
     final h = await _repo.halaman(
       cari: _query,
       kategori: _kategori,
       hanyaQris: _hanyaQris,
+      bulan: bulanAktif,
       setelah: _baris.last,
     );
     if (!mounted || gen != _generasi) {
@@ -151,11 +163,12 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     }
     final hasil = <_Butir>[];
     for (final g in grup.entries) {
-      // Total hari = pengeluaran saja; pemasukan bukan uang yang keluar.
+      // Total hari = pengeluaran saja; selalu ditampilkan bila ada pengeluaran
+      // supaya rincian per hari langsung terbaca jelas.
       final total = g.value
           .where((t) => t['tipe'] == 'expense')
           .fold<int>(0, (s, t) => s + ((t['nominal'] as num?)?.toInt() ?? 0));
-      hasil.add(_Butir.judul(g.key, g.value.length > 1 ? total : null));
+      hasil.add(_Butir.judul(g.key, total > 0 ? total : null));
       for (var i = 0; i < g.value.length; i++) {
         hasil.add(
           _Butir.baris(
@@ -213,18 +226,16 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
         }
         // Hitung ulang total hari yang baru digabung (hanya baris hari ini).
         var total = 0;
-        var jumlahBaris = 0;
         for (var i = indeksJudulTerakhir + 1; i < hasil.length; i++) {
           final tx = hasil[i].transaksi;
           if (tx == null) break;
-          jumlahBaris++;
           if (tx['tipe'] == 'expense') {
             total += (tx['nominal'] as num?)?.toInt() ?? 0;
           }
         }
         hasil[indeksJudulTerakhir] = _Butir.judul(
           g.key,
-          jumlahBaris > 1 ? total : null,
+          total > 0 ? total : null,
         );
         pertama = false;
         continue;
@@ -233,7 +244,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       final total = g.value
           .where((t) => t['tipe'] == 'expense')
           .fold<int>(0, (s, t) => s + ((t['nominal'] as num?)?.toInt() ?? 0));
-      hasil.add(_Butir.judul(g.key, g.value.length > 1 ? total : null));
+      hasil.add(_Butir.judul(g.key, total > 0 ? total : null));
       for (var i = 0; i < g.value.length; i++) {
         hasil.add(
           _Butir.baris(
@@ -318,6 +329,8 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                     _tombolSaring(),
                   ],
                 ),
+                const SizedBox(height: 10),
+                _barisPemilihBulan(),
                 if (_kategori != null || _hanyaQris) ...[
                   const SizedBox(height: 10),
                   Wrap(
@@ -345,6 +358,15 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
             child: CustomScrollView(
               controller: _gulir,
               slivers: [
+                if (_bulan != null &&
+                    _query.trim().isEmpty &&
+                    _ringkasBulan != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+                      child: _kartuRingkasBulan(_bulan!, _ringkasBulan!),
+                    ),
+                  ),
                 // Hanya baris yang terlihat yang dibangun, berapa pun banyaknya
                 // transaksi yang sudah dimuat.
                 SliverPadding(
@@ -473,6 +495,190 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     if (hari == ini) return 'Hari ini';
     if (hari == ini.subtract(const Duration(days: 1))) return 'Kemarin';
     return '${d.day} ${bulan[d.month - 1]} ${d.year}';
+  }
+
+  bool get _bisaBulanDepan {
+    if (_bulan == null) return false;
+    final kini = DateTime.now();
+    return _bulan!.year < kini.year ||
+        (_bulan!.year == kini.year && _bulan!.month < kini.month);
+  }
+
+  void _geserBulan(int delta) {
+    final dasar = _bulan ?? DateTime(DateTime.now().year, DateTime.now().month);
+    final baru = DateTime(dasar.year, dasar.month + delta);
+    final kini = DateTime.now();
+    if (baru.year > kini.year ||
+        (baru.year == kini.year && baru.month > kini.month)) {
+      return;
+    }
+    _ubahSaringan(() => _bulan = baru);
+  }
+
+  static String _labelBulan(DateTime b) {
+    const nama = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${nama[b.month - 1]} ${b.year}';
+  }
+
+  Widget _barisPemilihBulan() {
+    final modeSemua = _bulan == null;
+    final label = modeSemua ? 'Semua bulan' : _labelBulan(_bulan!);
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: Row(
+              children: [
+                Pressable(
+                  semanticLabel: 'Bulan sebelumnya',
+                  onTap: () => _geserBulan(-1),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(
+                      IconsaxPlusLinear.arrow_left_2,
+                      size: 16,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Pressable(
+                  semanticLabel: 'Bulan berikutnya',
+                  onTap: _bisaBulanDepan ? () => _geserBulan(1) : () {},
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      IconsaxPlusLinear.arrow_right_3,
+                      size: 16,
+                      color: _bisaBulanDepan ? AppColors.ink : AppColors.line,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Pressable(
+          semanticLabel: modeSemua ? 'Kembali ke bulan ini' : 'Semua bulan',
+          onTap: () => _ubahSaringan(
+            () => _bulan = modeSemua
+                ? DateTime(DateTime.now().year, DateTime.now().month)
+                : null,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: modeSemua ? AppColors.ink : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: Text(
+              'Semua',
+              style: TextStyle(
+                color: modeSemua ? Colors.white : AppColors.inkSoft,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kartuRingkasBulan(DateTime bulan, RingkasanBulan r) {
+    final kini = DateTime.now();
+    final bulanSama = bulan.year == kini.year && bulan.month == kini.month;
+    final jumlahHari = DateTime(bulan.year, bulan.month + 1, 0).day;
+    final pembagi = bulanSama ? kini.day : jumlahHari;
+    final rata = pembagi <= 0 ? 0 : (r.keluar / pembagi).round();
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Keluar ${_labelBulan(bulan)}',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(rupiah(r.keluar), style: numStyle(size: 19)),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Rata-rata / hari',
+                    style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    rupiah(rata, ringkas: true),
+                    style: numStyle(size: 14.5, color: AppColors.inkSoft),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: AppColors.line),
+          const SizedBox(height: 8),
+          Text(
+            [
+              '${r.jumlahTransaksi} transaksi',
+              if (r.hariAktif > 0) '${r.hariAktif} hari belanja',
+              if (r.masuk > 0) 'Masuk +${rupiah(r.masuk, ringkas: true)}',
+            ].join(' · '),
+            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Tombol saring di samping kolom cari. Pilihan kategori dan QRIS jarang

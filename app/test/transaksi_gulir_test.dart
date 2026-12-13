@@ -63,6 +63,10 @@ void main() {
     t,
   ) async {
     await buka(t);
+    // Bawaan menampilkan bulan ini saja; ketuk Semua untuk menggulir lintas bulan.
+    await t.tap(find.text('Semua'));
+    await t.pump();
+    await tunggu(t);
     expect(find.text('Toko Paling Lama'), findsNothing);
     for (
       var i = 0;
@@ -74,6 +78,18 @@ void main() {
       await tunggu(t);
     }
     expect(find.text('Toko Paling Lama'), findsOneWidget);
+  });
+
+  testWidgets('ringkasan bulan tampil dan pindah bulan menyaring daftar', (
+    t,
+  ) async {
+    await buka(t);
+    expect(find.text('Rata-rata / hari'), findsOneWidget);
+    // Pindah ke bulan sebelumnya: ringkasan tetap tampil untuk bulan itu.
+    await t.tap(find.bySemanticsLabel('Bulan sebelumnya'));
+    await t.pump();
+    await tunggu(t);
+    expect(find.text('Rata-rata / hari'), findsOneWidget);
   });
 
   testWidgets('cari menemukan transaksi lama yang belum dimuat', (t) async {

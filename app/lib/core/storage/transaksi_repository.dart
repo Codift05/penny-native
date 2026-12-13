@@ -2,6 +2,21 @@ import 'package:sqflite/sqflite.dart';
 
 import 'penny_database.dart';
 
+/// Ringkasan pemasukan dan pengeluaran untuk satu bulan kalender.
+class RingkasanBulan {
+  final int keluar;
+  final int masuk;
+  final int jumlahTransaksi;
+  final int hariAktif;
+
+  const RingkasanBulan({
+    required this.keluar,
+    required this.masuk,
+    required this.jumlahTransaksi,
+    required this.hariAktif,
+  });
+}
+
 /// Satu halaman hasil [TransaksiRepository.halaman].
 class HalamanTransaksi {
   final List<Map<String, Object?>> baris;
@@ -39,12 +54,19 @@ class TransaksiRepository {
     String cari = '',
     String? kategori,
     bool hanyaQris = false,
+    DateTime? bulan,
     Map<String, Object?>? setelah,
     int batas = ukuranHalaman,
   }) async {
     final syarat = <String>[];
     final arg = <Object?>[];
 
+    if (bulan != null) {
+      final awal = DateTime(bulan.year, bulan.month, 1);
+      final akhir = DateTime(bulan.year, bulan.month + 1, 1);
+      syarat.add('created_at >= ? AND created_at < ?');
+      arg.addAll([awal.toIso8601String(), akhir.toIso8601String()]);
+    }
     final q = cari.trim().toLowerCase();
     if (q.isNotEmpty) {
       // LIKE dengan ESCAPE supaya % dan _ yang diketik user dicari apa adanya.
@@ -79,5 +101,28 @@ class TransaksiRepository {
     );
     final ada = r.length > batas;
     return HalamanTransaksi(ada ? r.sublist(0, batas) : r, masihAda: ada);
+  }
+
+  /// Total pengeluaran, pemasukan, jumlah transaksi, dan banyaknya hari aktif
+  /// dalam satu bulan kalender [bulan]. Satu query SQL memakai indeks waktu.
+  Future<RingkasanBulan> ringkasanBulan(DateTime bulan) async {
+    final awal = DateTime(bulan.year, bulan.month, 1);
+    final akhir = DateTime(bulan.year, bulan.month + 1, 1);
+    final r = await _db.rawQuery(
+      "SELECT "
+      "COALESCE(SUM(CASE WHEN tipe = 'expense' THEN nominal ELSE 0 END), 0) AS keluar, "
+      "COALESCE(SUM(CASE WHEN tipe = 'income' THEN nominal ELSE 0 END), 0) AS masuk, "
+      "COUNT(*) AS n, "
+      "COUNT(DISTINCT CASE WHEN tipe = 'expense' THEN substr(created_at, 1, 10) END) AS hari "
+      "FROM transactions WHERE created_at >= ? AND created_at < ?",
+      [awal.toIso8601String(), akhir.toIso8601String()],
+    );
+    final b = r.first;
+    return RingkasanBulan(
+      keluar: (b['keluar'] as num?)?.toInt() ?? 0,
+      masuk: (b['masuk'] as num?)?.toInt() ?? 0,
+      jumlahTransaksi: (b['n'] as num?)?.toInt() ?? 0,
+      hariAktif: (b['hari'] as num?)?.toInt() ?? 0,
+    );
   }
 }

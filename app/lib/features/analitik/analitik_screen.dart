@@ -21,6 +21,7 @@ class AnalitikScreen extends StatefulWidget {
 
 class _AnalitikScreenState extends State<AnalitikScreen> {
   final _db = PennyDatabase.instance;
+  DateTime _bulan = DateTime(DateTime.now().year, DateTime.now().month);
 
   @override
   void initState() {
@@ -37,27 +38,55 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
   /// Data disimpan, bukan dibuat di `build`. Dulu `future: _muat()` ada di
   /// dalam build sehingga setiap gambar ulang (animasi tekan, ketikan)
   /// menjalankan semua query lagi. Sekarang query hanya jalan saat data
-  /// berubah (`changeTick`) dan data lama tetap tampil selama memuat.
-  late Future<_DataAnalitik> _data = _muat();
+  /// berubah (`changeTick`) atau bulan diganti.
+  late Future<RekapBulan> _data = _muat();
 
   void _segarkan() => setState(() {
     _data = _muat();
   });
 
-  Future<_DataAnalitik> _muat() async {
-    final e = PennyEngine.instance;
-    return _DataAnalitik(
-      kategori: await e.perKategori(),
-      nw: await e.needsVsWants(),
-      qris: await e.qrisSiklus(),
-      harian: await e.pengeluaranHarian(hari: 14),
-      jumlahTransaksi: await e.jumlahTransaksiSiklus(),
-    );
+  Future<RekapBulan> _muat() => PennyEngine.instance.rekapBulan(_bulan);
+
+  bool get _bisaBulanDepan {
+    final kini = DateTime.now();
+    return _bulan.year < kini.year ||
+        (_bulan.year == kini.year && _bulan.month < kini.month);
+  }
+
+  void _geserBulan(int delta) {
+    final baru = DateTime(_bulan.year, _bulan.month + delta);
+    final kini = DateTime.now();
+    if (baru.year > kini.year ||
+        (baru.year == kini.year && baru.month > kini.month)) {
+      return;
+    }
+    setState(() {
+      _bulan = baru;
+      _data = _muat();
+    });
+  }
+
+  static String _namaBulan(DateTime b) {
+    const nama = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${nama[b.month - 1]} ${b.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<_DataAnalitik>(
+    return FutureBuilder<RekapBulan>(
       future: _data,
       builder: (context, snap) {
         final d = snap.data;
@@ -73,10 +102,11 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
             ),
           );
         }
-        final totalSiklus = d.kategori.fold<int>(0, (s, k) => s + k.total);
+        final totalBulan = d.totalKeluar;
         final totalNw = d.nw.kebutuhan + d.nw.keinginan;
+        final labelBulan = _namaBulan(_bulan);
 
-        // Judul dan ringkasan dikunci di atas; kartu di bawahnya menggulir.
+        // Judul, pemilih bulan, dan ringkasan dikunci di atas; kartu di bawahnya menggulir.
         return SafeArea(
           bottom: false,
           child: Column(
@@ -106,15 +136,67 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    // Ringkasan siklus berjalan. Dulu ada di bawah judul Transaksi;
-                    // dipindah ke sini atas permintaan user supaya layar Transaksi
-                    // hanya berisi daftar.
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Row(
+                        children: [
+                          Pressable(
+                            semanticLabel: 'Bulan sebelumnya',
+                            onTap: () => _geserBulan(-1),
+                            child: const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(
+                                IconsaxPlusLinear.arrow_left_2,
+                                size: 16,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              labelBulan,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Pressable(
+                            semanticLabel: 'Bulan berikutnya',
+                            onTap: _bisaBulanDepan
+                                ? () => _geserBulan(1)
+                                : () {},
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                IconsaxPlusLinear.arrow_right_3,
+                                size: 16,
+                                color: _bisaBulanDepan
+                                    ? AppColors.ink
+                                    : AppColors.line,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       d.jumlahTransaksi == 0
-                          ? 'Siklus ini belum ada transaksi'
-                          : 'Siklus ini · ${rupiah(totalSiklus, ringkas: true)} keluar · '
-                                '${d.jumlahTransaksi} transaksi',
+                          ? '$labelBulan belum ada transaksi'
+                          : '${rupiah(totalBulan)} keluar · '
+                                '${d.jumlahTransaksi} transaksi · '
+                                'rata-rata ${rupiah(d.rataRataHarian, ringkas: true)}/hari',
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: 12.5,
@@ -125,15 +207,15 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
                   children: [
-                    _KartuMingguan(harian: d.harian),
+                    _KartuMingguan(harian: d.harian14),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
                           child: _KotakAngka(
-                            persen: _persen(d.qris.nominal, totalSiklus),
+                            persen: _persen(d.qris.nominal, totalBulan),
                             label: 'pengeluaran\nlewat QRIS',
                             catatan: '${d.qris.jumlah} transaksi',
                           ),
@@ -149,7 +231,12 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _KartuKategori(kategori: d.kategori, total: totalSiklus),
+                    _KartuKategori(kategori: d.kategori, total: totalBulan),
+                    const SizedBox(height: 12),
+                    _KartuRincianHarian(
+                      rincian: d.rincianHarian,
+                      rataRata: d.rataRataHarian,
+                    ),
                   ],
                 ),
               ),
@@ -164,24 +251,106 @@ class _AnalitikScreenState extends State<AnalitikScreen> {
       total <= 0 ? 0 : (bagian * 100 / total).round();
 }
 
-class _DataAnalitik {
-  final List<({String kategori, int total})> kategori;
-  final ({int kebutuhan, int keinginan}) nw;
-  final ({int jumlah, int nominal}) qris;
+/// Rincian total pengeluaran per hari untuk bulan yang sedang dipilih.
+class _KartuRincianHarian extends StatelessWidget {
+  final List<({DateTime tanggal, int total, int jumlah})> rincian;
+  final int rataRata;
 
-  /// 14 hari terakhir, hari ini paling akhir.
-  final List<int> harian;
+  const _KartuRincianHarian({required this.rincian, required this.rataRata});
 
-  /// Banyaknya transaksi dalam siklus berjalan.
-  final int jumlahTransaksi;
+  static String _labelTanggal(DateTime d) {
+    const bulan = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final kini = DateTime.now();
+    final hari = DateTime(d.year, d.month, d.day);
+    final ini = DateTime(kini.year, kini.month, kini.day);
+    if (hari == ini) return 'Hari ini';
+    if (hari == ini.subtract(const Duration(days: 1))) return 'Kemarin';
+    return '${d.day} ${bulan[d.month - 1]}';
+  }
 
-  const _DataAnalitik({
-    required this.jumlahTransaksi,
-    required this.kategori,
-    required this.nw,
-    required this.qris,
-    required this.harian,
-  });
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Rincian per hari', style: numStyle(size: 16)),
+              ),
+              if (rincian.isNotEmpty)
+                Text(
+                  'Rata-rata ${rupiah(rataRata, ringkas: true)}',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (rincian.isEmpty)
+            const Text(
+              'Belum ada pengeluaran di bulan ini.',
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            )
+          else
+            for (var i = 0; i < rincian.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: AppColors.line),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _labelTanggal(rincian[i].tanggal),
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${rincian[i].jumlah} transaksi',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      rupiah(rincian[i].total),
+                      style: numStyle(size: 13.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Kartu hero: total 7 hari terakhir, perbandingan dengan 7 hari

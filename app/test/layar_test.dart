@@ -226,18 +226,19 @@ void main() {
   });
 
   group('Analitik', () {
-    testWidgets('tampil dengan data contoh', (t) async {
+    testWidgets('tampil dengan data contoh dan rincian per hari', (t) async {
       await buka(t, const AnalitikScreen());
       expect(find.text('Pengeluaran 7 hari'), findsOneWidget);
       expect(find.text('Kategori teratas'), findsOneWidget);
-      expect(find.textContaining('Siklus ini'), findsOneWidget);
+      expect(find.text('Rincian per hari'), findsOneWidget);
+      expect(find.textContaining('rata-rata'), findsWidgets);
     });
 
     testWidgets('tampil tanpa transaksi sama sekali', (t) async {
       await t.runAsync(() => dbx.db.delete('transactions'));
       await buka(t, const AnalitikScreen());
-      expect(find.text('Siklus ini belum ada transaksi'), findsOneWidget);
-      expect(find.text('Belum ada pengeluaran di siklus ini.'), findsOneWidget);
+      expect(find.textContaining('belum ada transaksi'), findsOneWidget);
+      expect(find.text('Belum ada pengeluaran di bulan ini.'), findsOneWidget);
     });
   });
 
