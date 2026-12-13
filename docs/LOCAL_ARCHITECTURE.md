@@ -88,7 +88,8 @@ Tanpa logo dipakai ikon Iconsax kategori (`ikonKategori` di `kategori.dart`), de
 "bensin"/"parkir" di nama. Sumber dan lisensi aset: `assets/*/SUMBER.md`.
 
 ### `app_meta`
-Penanda internal, mis. `seeded`.
+Penanda internal: `seeded` dan `onboarding_selesai` (memastikan layar
+onboarding hanya muncul pada pembukaan pertama kali).
 
 **Data awal instalasi baru (`seedContoh: false`, bawaan rilis):** 4 dompet inti
 (`Rekening Utama`, `Dompet QRIS`, `E-Wallet`, `Tunai`) dimulai dari **saldo

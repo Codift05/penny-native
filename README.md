@@ -11,7 +11,7 @@ Tanpa server, tanpa akun, tanpa biaya langganan — semua data dan perhitungan b
   <img src="https://img.shields.io/badge/Flutter-Material%203-243731?style=flat-square&logo=flutter&logoColor=D3F85A" alt="Flutter" />
   <img src="https://img.shields.io/badge/Storage-SQLite%20Offline-27594E?style=flat-square&logo=sqlite&logoColor=D3F85A" alt="SQLite Offline" />
   <img src="https://img.shields.io/badge/Merchants-88%2B%20Logo-243731?style=flat-square&labelColor=141414&color=D3F85A" alt="88+ Merchant Logos" />
-  <img src="https://img.shields.io/badge/Tests-172%20Passing-17A55B?style=flat-square" alt="172 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-173%20Passing-17A55B?style=flat-square" alt="173 Tests Passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D3F85A?style=flat-square&labelColor=141414" alt="MIT License" /></a>
 </p>
 
@@ -103,7 +103,7 @@ Seluruh query berjalan di isolate SQLite dengan indeks terverifikasi (`EXPLAIN Q
 | Ringkasan Beranda | `5,2 ms` | `< 60 ms` |
 | Semua metrik Analitik | `11,4 ms` | `< 100 ms` |
 
-Status pengujian saat ini: **172/172 tes lulus** (`flutter analyze` bersih). Rincian seluruh berkas tes ada di [`docs/TESTING.md`](docs/TESTING.md).
+Status pengujian saat ini: **173/173 tes lulus** (`flutter analyze` bersih). Rincian seluruh berkas tes ada di [`docs/TESTING.md`](docs/TESTING.md).
 
 ---
 
@@ -139,7 +139,7 @@ cd app && XDG_CONFIG_HOME=/tmp flutter test --no-pub
 
 - [`docs/LOCAL_ARCHITECTURE.md`](docs/LOCAL_ARCHITECTURE.md) — skema SQLite v4, rumus Jatah Aman, export & cadangan
 - [`docs/FRONTEND.md`](docs/FRONTEND.md) — peta layar, komponen UI, status fitur, dan changelog
-- [`docs/TESTING.md`](docs/TESTING.md) — daftar 22 berkas tes (172 tes) dan hasil benchmark
+- [`docs/TESTING.md`](docs/TESTING.md) — daftar 23 berkas tes (173 tes) dan hasil benchmark
 - [`AGENTS.md`](AGENTS.md) — panduan dan konvensi repositori
 
 ---

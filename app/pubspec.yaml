@@ -72,6 +72,7 @@ flutter:
     - assets/illustrations/
     - assets/fonts/
     - assets/merchant/
+    - assets/icon/
 
   # Onest dibundel lokal. Tanpa ini google_fonts mengunduh saat runtime, dan
   # di perangkat tanpa internet app jatuh ke Roboto (tipografi jadi salah).

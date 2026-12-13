@@ -16,7 +16,7 @@ Satu berkas saja: `XDG_CONFIG_HOME=/tmp flutter test --no-pub test/performa_test
 
 ## Hasil terakhir
 
-**13 Des 2026: 172 tes, 172 lulus, 0 gagal.** `flutter analyze` bersih.
+**13 Des 2026: 173 tes, 173 lulus, 0 gagal.** `flutter analyze` bersih.
 Dijalankan penuh beberapa kali berturut-turut (tidak ada tes yang kadang gagal).
 
 Perbarui baris ini setiap kali jumlah tes berubah.
@@ -47,6 +47,7 @@ Perbarui baris ini setiap kali jumlah tes berubah.
 | `font_bundle_test.dart` | 1 | Berkas font terbundel di aset |
 | `rupiah_input_test.dart` | 5 | `RupiahInputFormatter`, `formatRibuan`, `parseRupiah`, dan pembulatan setengah-ke-atas `rupiah(ringkas: true)` tanpa galat float |
 | `data_awal_test.dart` | 1 | Instalasi bersih produksi: semua dompet Rp 0, target anggaran Rp 0, 0 transaksi, 6 kategori bawaan |
+| `onboarding_test.dart` | 1 | Onboarding muncul pertama kali, ketuk Lanjut menandai selesai di `app_meta` dan masuk Beranda |
 
 Pembantu bersama: `test/_bantu.dart` (`siapkanDb`, `pasang`, `segarkan`, `saldo`).
 

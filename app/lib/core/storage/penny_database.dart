@@ -412,6 +412,27 @@ class PennyDatabase {
     notifyChanged();
   }
 
+  // ----------------------------------------------------------- onboarding ---
+
+  /// Apakah pengguna sudah melewati layar sambutan pertama kali.
+  Future<bool> sudahOnboarding() async {
+    final r = await db.query(
+      'app_meta',
+      where: 'key = ?',
+      whereArgs: ['onboarding_selesai'],
+      limit: 1,
+    );
+    return r.isNotEmpty;
+  }
+
+  /// Tandai onboarding selesai agar pembukaan berikutnya langsung ke Beranda.
+  Future<void> tandaiOnboardingSelesai() async {
+    await db.insert('app_meta', {
+      'key': 'onboarding_selesai',
+      'value': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
   // -------------------------------------------------------------- backup ---
 
   Future<String> exportJson() async {

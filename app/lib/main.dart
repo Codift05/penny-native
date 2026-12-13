@@ -12,13 +12,15 @@ import 'core/storage/penny_database.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/bingkai_iphone.dart';
 import 'features/beranda/beranda_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Font dibundel lokal; jangan pernah mengunduh saat runtime.
   GoogleFonts.config.allowRuntimeFetching = false;
   await _bukaDatabase();
-  runApp(const PennyApp());
+  final sudahOnboarding = await PennyDatabase.instance.sudahOnboarding();
+  runApp(PennyApp(tampilOnboarding: !sudahOnboarding));
 }
 
 /// Membuka SQLite sesuai platform.
@@ -48,7 +50,9 @@ final bool _diLinux = !kIsWeb && Platform.isLinux;
 /// Penny: pencatat keuangan pribadi, satu pengguna, sepenuhnya offline.
 /// Tidak ada login karena tidak ada server dan tidak ada data orang lain.
 class PennyApp extends StatelessWidget {
-  const PennyApp({super.key});
+  final bool tampilOnboarding;
+
+  const PennyApp({super.key, this.tampilOnboarding = false});
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +60,9 @@ class PennyApp extends StatelessWidget {
       title: 'Penny',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      // Tanpa bottom nav: Beranda adalah satu-satunya layar utama, dan
-      // baris tombol bundar di lembar putihnya yang membuka layar lain.
-      home: const BerandaScreen(),
+      // Pertama kali pakai tampil 1 layar onboarding ringkas; sesudahnya
+      // langsung ke Beranda tanpa bottom nav.
+      home: tampilOnboarding ? const OnboardingScreen() : const BerandaScreen(),
       // Di Linux aplikasi dibungkus bingkai iPhone 13 supaya tinjauan desktop
       // memakai ukuran dan safe area HP sungguhan. Di HP tidak dipasang.
       builder: _diLinux
