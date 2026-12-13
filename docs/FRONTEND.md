@@ -71,7 +71,7 @@ atau layar penuh.
 
 | Layar | Isi |
 |---|---|
-| **Onboarding** | Satu layar sambutan ringkas (`OnboardingScreen`) yang **hanya muncul saat pertama kali memakai aplikasi** (penanda `onboarding_selesai` di `app_meta`). Latar `forest` gelap dengan `AnnotatedRegion` light, ikon Panda Penny, tajuk singkat, 3 poin utama dalam panel `forestPanel`, dan tombol lime **Lanjut** yang langsung masuk ke Beranda (`pushReplacement`) |
+| **Onboarding** | Satu layar sambutan minimalis (`OnboardingScreen`) yang **hanya muncul saat pertama kali memakai aplikasi** (penanda `onboarding_selesai` di `app_meta`). Latar putih bersih `surface` dengan sapuan atmosfer hijau lembut di kanan atas (`AnnotatedRegion` dark), ikon Panda Penny di tengah, judul `"Selamat datang di Penny"`, 1 kalimat keterangan singkat, tombol pil lime **Lanjut** penuh lebar (`pushReplacement` ke Beranda), dan catatan kecil offline tanpa akun |
 | **Beranda** | Komposisi sengaja **berbeda** dari `docs/Referensi/Refrensi 1.png` (permintaan user, takut plagiasi). Zona forest: salam kecil + tanggal di kiri, avatar di kanan; angka **Sisa jatah hari ini** rata kiri dengan baris "dari {jatah harian} · N hari lagi" (dari mesin) dan pil lime **Catat** di kanan bawahnya; tumpukan kartu dompet (lihat bawah). Lembar abu bersudut bulat: tiga ubin putih persegi terpisah (ikon kiri atas, label kiri bawah) **dikunci di atas** sehingga tidak ikut tergulir, lalu di bawahnya area gulir berisi Transaksi hari ini dan Pengeluaran rutin sebagai pil satu baris (logo, nama, nominal). Jangan kembalikan angka di tengah, avatar di kiri, atau empat tombol bundar dalam satu kartu |
 | **Transaksi** | Dimuat **per halaman** (40 baris, keyset) dan dibangun malas (`SliverList.builder`): halaman berikut dimuat 800 px sebelum ujung, cari dengan jeda ketik 250 ms di SQL (lintas bulan saat mencari). **Bawaan tersaring per bulan** dengan pemilih `< Bulan Tahun >` + tombol **`Semua`** (dikunci di atas bersama kolom cari & tombol saring) dan **kartu ringkasan bulan** (total keluar, rata-rata/hari, jumlah transaksi, hari belanja, pemasukan). Daftar di bawahnya menampilkan rincian per tanggal dengan **total pengeluaran setiap hari** selalu tampil. Tombol saring membuka lembar bawah (Kategori 3 x 2, Hanya QRIS, Atur ulang, Selesai) |
 | **Analitik** | Mengikuti `docs/Referensi/Refrensi Analytic bar.png`, kini dengan **pemilih bulan** (`< Bulan Tahun >`) dikunci di atas + ringkasan total keluar, jumlah transaksi, dan rata-rata harian bulan tersebut. Kartu hero gradasi lime ("Pengeluaran 7 hari"), dua kotak angka (% QRIS dan % keinginan), kartu "Kategori teratas", lalu kartu **"Rincian per hari"** (total dan jumlah transaksi tiap tanggal di bulan yang dipilih) |
@@ -234,6 +234,13 @@ terasa.
 - Export, foto layar, dan Linux blur belum dicoba manual oleh user.
 
 ## Changelog
+
+- 2026-12-13 — **Desain ulang Onboarding lebih bersih & minimalis (anti AI-slop).**
+  - Mengubah `OnboardingScreen` dari kartu 3 poin berlatar gelap menjadi kanvas
+    putih bersih (`surface`) dengan sapuan atmosfer hijau lembut di kanan atas,
+    ikon Panda Penny terpusat (164 px), judul `"Selamat datang di Penny"`,
+    subtitle singkat 2 baris, tombol pil lime **Lanjut**, dan catatan kecil
+    `"Data tersimpan lokal di perangkat, tanpa akun."`.
 
 - 2026-12-13 — **Auto-refresh jatah harian setiap berganti hari (00:00 & resume aplikasi).**
   - `BerandaScreen` kini memasang `WidgetsBindingObserver` dan timer tengah

@@ -7,7 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
 import '../beranda/beranda_screen.dart';
 
-/// Satu layar sambutan ringkas yang hanya muncul saat pertama kali memakai
+/// Satu layar sambutan minimalis yang hanya muncul saat pertama kali memakai
 /// Penny. Mengetuk "Lanjut" menyimpannya di `app_meta` dan langsung masuk ke
 /// [BerandaScreen].
 class OnboardingScreen extends StatefulWidget {
@@ -34,198 +34,129 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AppColors.forest,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+        backgroundColor: AppColors.surface,
+        body: Stack(
+          children: [
+            // Sapuan atmosfer tipis di kanan atas agar latar putih tidak datar,
+            // tanpa menambah bidang lime non-interaktif.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.95, -0.95),
+                      radius: 1.15,
+                      colors: [
+                        AppColors.forestCard.withValues(alpha: 0.16),
+                        AppColors.greenSoft.withValues(alpha: 0.45),
+                        AppColors.surface.withValues(alpha: 0),
+                      ],
+                      stops: const [0.0, 0.42, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        'assets/icon/penny_icon_rounded.png',
-                        width: 44,
-                        height: 44,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.forestCard,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            IconsaxPlusLinear.wallet_3,
-                            color: AppColors.lime,
-                            size: 22,
+                    const Spacer(flex: 3),
+                    Center(
+                      child: Container(
+                        width: 164,
+                        height: 164,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(38),
+                          boxShadow: AppShadows.card,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(38),
+                          child: Image.asset(
+                            'assets/icon/penny_icon_rounded.png',
+                            width: 164,
+                            height: 164,
+                            fit: BoxFit.cover,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, _, _) => Container(
+                              color: AppColors.forest,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                IconsaxPlusLinear.wallet_3,
+                                color: AppColors.lime,
+                                size: 64,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const Spacer(flex: 2),
                     Text(
-                      'Penny',
+                      'Selamat datang\ndi Penny',
+                      textAlign: TextAlign.center,
                       style: numStyle(
-                        size: 22,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
+                        size: 30,
+                        weight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ).copyWith(height: 1.18),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 290),
+                        child: const Text(
+                          'Catat pengeluaran harian dan pantau jatah amanmu setiap hari, sepenuhnya offline.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13.5,
+                            height: 1.55,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(flex: 3),
+                    Pressable(
+                      semanticLabel: 'Lanjut ke Beranda',
+                      onTap: _lanjut,
+                      child: Container(
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.lime,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: const Text(
+                          'Lanjut',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Data tersimpan lokal di perangkat, tanpa akun.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
                       ),
                     ),
                   ],
                 ),
-                const Spacer(flex: 2),
-                Text(
-                  'Tahu jatah hari ini,\ndompet tetap aman.',
-                  style: numStyle(
-                    size: 32,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ).copyWith(height: 1.2),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Pencatat keuangan pribadi 100% lokal di perangkatmu. Tanpa akun, tanpa server.',
-                  style: TextStyle(
-                    color: AppColors.onForest,
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.forestPanel,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: const Column(
-                    children: [
-                      _Poin(
-                        ikon: IconsaxPlusLinear.calendar_tick,
-                        judul: 'Jatah harian otomatis',
-                        keterangan:
-                            'Target anggaran dibagi sisa hari siklus gajianmu.',
-                      ),
-                      Divider(height: 1, color: AppColors.forest),
-                      _Poin(
-                        ikon: IconsaxPlusLinear.flash_1,
-                        judul: 'Catat dalam 5 detik',
-                        keterangan:
-                            'Numpad cepat, 88+ logo merchant, dan dompet sinkron.',
-                      ),
-                      Divider(height: 1, color: AppColors.forest),
-                      _Poin(
-                        ikon: IconsaxPlusLinear.shield_tick,
-                        judul: '100% offline dan privat',
-                        keterangan:
-                            'Seluruh data tersimpan di perangkatmu sendiri.',
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(flex: 3),
-                Pressable(
-                  semanticLabel: 'Lanjut ke Beranda',
-                  onTap: _lanjut,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.lime,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Lanjut',
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(
-                          IconsaxPlusLinear.arrow_right_3,
-                          size: 18,
-                          color: AppColors.ink,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-}
-
-class _Poin extends StatelessWidget {
-  final IconData ikon;
-  final String judul;
-  final String keterangan;
-
-  const _Poin({
-    required this.ikon,
-    required this.judul,
-    required this.keterangan,
-  });
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.forestCard,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(ikon, size: 17, color: AppColors.lime),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                judul,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                keterangan,
-                style: const TextStyle(
-                  color: AppColors.onForest,
-                  fontSize: 12,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }

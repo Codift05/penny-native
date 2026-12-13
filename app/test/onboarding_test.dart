@@ -31,7 +31,7 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    expect(find.text('Penny'), findsOneWidget);
+    expect(find.text('Selamat datang\ndi Penny'), findsOneWidget);
     expect(find.text('Lanjut'), findsOneWidget);
 
     await t.tap(find.text('Lanjut'));
