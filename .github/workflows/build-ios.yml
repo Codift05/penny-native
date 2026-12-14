@@ -50,5 +50,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.0.0
-          name: "Penny v2.0.0 (iOS IPA)"
+          name: "Penny v2.0.0 (Android & iOS)"
           files: app/build/ios/ipa_out/Penny-v2.0.0-iOS.ipa
