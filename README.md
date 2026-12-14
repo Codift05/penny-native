@@ -16,7 +16,8 @@ Tanpa server, tanpa akun, tanpa biaya langganan — semua data dan perhitungan b
 </p>
 
 <p>
-  <a href="https://github.com/Codift05/penny-native/releases/tag/v2.0.0">Unduh Rilis v2.0.0 (iOS IPA)</a> ·
+  <a href="https://penny.web.id"><b>Unduh di penny.web.id</b></a> ·
+  <a href="https://github.com/Codift05/penny-native/releases/tag/v2.0.0">Rilis v2.0.0 (Android &amp; iOS)</a> ·
   <a href="https://saweria.co/mippp">Dukung via Saweria</a> ·
   <a href="https://ko-fi.com/mipmipp">Traktir di Ko-fi</a>
 </p>
@@ -64,10 +65,10 @@ jatah harian = sisa anggaran siklus (sebelum belanja hari ini) ÷ sisa hari sikl
 
 ## Fitur Utama
 
-- **Beranda Minimalis** — Sisa Jatah Aman Hari Ini, tombol cepat **Catat**, tumpukan kartu dompet yang bisa digeser, transaksi hari ini, dan pil pengeluaran rutin satu ketuk.
-- **Catat Kilat Lengkap (< 5 detik)** — Mode **Keluar / Masuk**, numpad sendiri (format titik ribuan otomatis `100.000`), kolom merchant + pemilih **kisi 4 kolom 88+ logo merchant**, kategori dari database, toggle **Kebutuhan / Keinginan**, serta pilihan **Dompet & Metode** yang tersinkron 2 arah (termasuk dompet tambahan buatan sendiri).
-- **Riwayat Transaksi Cepat** — Dikelompokkan per tanggal dengan pagination keyset (40 baris/halaman), pencarian SQL real-time, lembar saring kategori & QRIS, serta ubah/hapus transaksi yang otomatis mengoreksi saldo dompet terkait.
-- **Analitik Kebiasaan** — Grafik pengeluaran 7 hari vs 7 hari sebelumnya, persentase transaksi lewat QRIS, porsi pengeluaran Keinginan, dan peringkat kategori teratas.
+- **Onboarding 1 Layar & Beranda Minimalis** — Layar sambutan ringkas khusus pemakaian pertama kali, Sisa Jatah Aman Hari Ini (bisa diketuk langsung untuk atur anggaran, otomatis segar tiap 00.00 & saat aplikasi dibuka kembali), tombol cepat **Catat**, tumpukan kartu dompet yang bisa digeser, 3 ubin pintasan dikunci di atas, transaksi hari ini, dan pil pengeluaran rutin satu ketuk.
+- **Catat Kilat Lengkap (< 5 detik)** — Mode **Keluar / Masuk**, numpad sendiri (format titik ribuan otomatis `100.000`), kolom merchant + pemilih **kisi 4 kolom 88+ logo merchant**, kategori dari database, toggle **Kebutuhan / Keinginan**, pilihan **Dompet & Metode** sinkron 2 arah, serta konfirmasi centang **Tersimpan** + haptic.
+- **Riwayat Transaksi Bulanan & Cepat** — Bawaan tersaring per bulan (`< Bulan Tahun >` + tombol `Semua`) lengkap dengan kartu ringkasan bulan dan total pengeluaran tiap tanggal, pagination keyset (40 baris/halaman), pencarian SQL lintas bulan, lembar saring kategori & QRIS, serta ubah/hapus transaksi yang otomatis mengoreksi saldo dompet terkait.
+- **Analitik Bulanan & Rincian Harian** — Pemilih bulan, grafik batang 7 hari interaktif (ketuk batang untuk melihat nominal harian), persentase transaksi QRIS, porsi pengeluaran Keinginan, peringkat kategori teratas dengan animasi bar halus, serta kartu **Rincian per hari**.
 - **Dompet, Kategori, Preset, & Data** — Tambah/ubah/hapus dompet, kategori, preset, target anggaran, **Export PDF & CSV**, serta **Cadangkan & Pulihkan JSON** langsung di perangkat.
 
 ---
@@ -103,18 +104,22 @@ Seluruh query berjalan di isolate SQLite dengan indeks terverifikasi (`EXPLAIN Q
 | Ringkasan Beranda | `5,2 ms` | `< 60 ms` |
 | Semua metrik Analitik | `11,4 ms` | `< 100 ms` |
 
-Status pengujian saat ini: **173/173 tes lulus** (`flutter analyze` bersih). Rincian seluruh berkas tes ada di [`docs/TESTING.md`](docs/TESTING.md).
+Status pengujian saat ini: **175/175 tes lulus** (`flutter analyze` bersih). Rincian seluruh berkas tes ada di [`docs/TESTING.md`](docs/TESTING.md).
 
 ---
 
 ## Instalasi & Menjalankan
 
-### Pasang di iPhone (dari rilis `.ipa`)
-Unduh `Penny-v2.0.0-iOS.ipa` dari halaman [Releases](https://github.com/Codift05/penny-native/releases/tag/v2.0.0), lalu pasang ke iPhone via [`xtool`](https://github.com/xtool-org/xtool) (Linux/macOS) atau AltStore/SideStore:
+### Unduh Langsung (Android & iOS)
+Buka website resmi **[penny.web.id](https://penny.web.id)** atau halaman [GitHub Releases v2.0.0](https://github.com/Codift05/penny-native/releases/tag/v2.0.0):
 
-```bash
-xtool install Penny-v2.0.0-iOS.ipa
-```
+- **Android (`.apk`)**: Unduh `Penny-v2.0.0-Android.apk`, buka berkasnya, izinkan *"Sumber tidak dikenal"* bila diminta, lalu ketuk **Instal**.
+- **iPhone (`.ipa`)**:
+  - **AltStore / SideStore**: tambahkan source `https://penny.web.id/altstore.json` (atau ketuk tombol `+ AltStore` / `+ SideStore` langsung di [penny.web.id](https://penny.web.id)).
+  - **Laptop (`xtool` / Sideloadly)**:
+    ```bash
+    xtool install Penny-v2.0.0-iOS.ipa
+    ```
 
 ### Jalankan dari Source (Android / iOS / Linux Desktop)
 
@@ -152,7 +157,7 @@ Tidak ada data keuangan yang meninggalkan perangkat. Tidak ada akun, tidak ada s
 
 ## Dukung Pengembangan
 
-Penny dikembangkan dan dibagikan gratis secara terbuka oleh [@Codift05](https://github.com/Codift05). Jika Penny membantumu mengatur keuangan harian, kamu bisa mendukung pengembangan lanjutan melalui:
+Penny dikembangkan dan dibagikan gratis secara terbuka oleh [@Codift05](https://github.com/Codift05). Jika Penny membantumu mengatur keuangan harian, kamu bisa membantu biaya publikasi ke **Google Play Store & Apple App Store** serta pengembangan lanjutan melalui:
 
 <p>
   <a href="https://saweria.co/mippp"><img src="https://img.shields.io/badge/Saweria-Dukung%20di%20Saweria-FAAD14?style=for-the-badge&labelColor=141414" alt="Dukung di Saweria" /></a>
