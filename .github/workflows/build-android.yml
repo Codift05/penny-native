@@ -32,6 +32,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Prepare Ubuntu sqlite3 & Android SDK licenses
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsqlite3-0
+          sudo mkdir -p /lib64
+          if [ -f /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 ]; then
+            sudo ln -sf /usr/lib/x86_64-linux-gnu/libsqlite3.so.0 /lib64/libsqlite3.so.0
+          fi
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
